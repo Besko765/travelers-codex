@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traveler's Codex – prototype</title>
+<meta name="claude:search" content="Clickable prototype of Traveler's Codex – an unofficial companion app for Genshin Impact players, meant for a second monitor. 16 views: dashboard with a resin counter, characters, build editor, artifacts, planner, map, wish tracker, calendar, teams, Spiral Abyss and settings. Dark navy-and-gold interface with a resolution switcher (full screen, half screen, mini, phone).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* ============ Traveler's Codex – prototyp interaktywny ============ */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#070a14;color:#e9edf7;font:15px/1.5 'Inter',system-ui,'Segoe UI',sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+
+/* ---------- Pasek demonstracyjny (poza aplikacją) ---------- */
+.demo{height:52px;display:flex;align-items:center;gap:12px;padding:0 16px;background:#05070f;border-bottom:1px solid #1c2440;font-size:13px;color:#9aa5c4}
+.demo b{color:#e9edf7;font-weight:600;white-space:nowrap}
+.demo .seg{display:flex;background:#0e1426;border:1px solid #232d4b;border-radius:10px;padding:3px;gap:2px;overflow-x:auto}
+.demo .seg button{border:0;background:none;padding:6px 10px;border-radius:7px;color:#9aa5c4;white-space:nowrap;font-size:13px}
+.demo .seg button[aria-pressed=true]{background:#d9b35f;color:#1a1405;font-weight:600}
+.demo .sp{flex:1}
+.demo .dbtn{border:1px solid #232d4b;background:#0e1426;color:#cfd6ea;border-radius:9px;padding:6px 11px;white-space:nowrap;font-size:13px}
+.demo .dbtn:hover{border-color:#d9b35f}
+.demo .dim{white-space:nowrap}
+@media(max-width:820px){.demo .dim,.demo b span{display:none}}
+@media(max-width:560px){.demo b{display:none}}
+.stage{position:relative;height:calc(100% - 52px);overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#141b33 0%,#070a14 70%)}
+.stage.auto .holder{position:absolute;inset:0}
+.stage.auto .frame{width:100%;height:100%}
+.holder{position:absolute}
+.frame{container:app/size;position:relative;transform-origin:0 0;overflow:hidden}
+.stage:not(.auto) .frame{border-radius:12px;box-shadow:0 0 0 1px #2a3456,0 30px 80px rgba(0,0,0,.6)}
+
+/* ---------- Tokeny aplikacji ---------- */
+.app{
+  --bg:#0b1020;--bg2:#0e1528;--surf:#131b31;--surf2:#19233f;--surf3:#22304f;--line:#243050;--line2:#33416a;
+  --ink:#e9edf7;--ink2:#aab4cd;--ink3:#7f8aa8;
+  --gold:#d9b35f;--gold2:#f2d48e;--on-gold:#1a1405;--gold-soft:rgba(217,179,95,.14);
+  --ok:#5cc98b;--warn:#f0b44c;--bad:#f2696b;--info:#6aa8ff;
+  --pyro:#ef7a35;--hydro:#4cc2f1;--anemo:#74d4b4;--electro:#b98cf0;--dendro:#a5c83b;--cryo:#9fd6e3;--geo:#f0b232;
+  --r5:#e3aa4c;--r4:#a383e6;
+  --rad:14px;--rad-s:10px;--sh:0 12px 32px rgba(0,0,0,.35);
+  --ffd:'Cinzel',Georgia,'Times New Roman',serif;--ff:'Inter',system-ui,'Segoe UI',sans-serif;
+  --fz:15px;
+  position:relative;height:100%;display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+  background:var(--bg);color:var(--ink);font:var(--fz)/1.5 var(--ff);overflow:hidden;color-scheme:dark
+}
+.app[data-theme=light]{
+  --bg:#eef1f7;--bg2:#ffffff;--surf:#ffffff;--surf2:#f3f5fa;--surf3:#e4e9f3;--line:#dbe1ec;--line2:#c3cbdd;
+  --ink:#121829;--ink2:#46506b;--ink3:#626c88;
+  --gold:#8a6516;--gold2:#6f500f;--on-gold:#ffffff;--gold-soft:rgba(138,101,22,.10);
+  --ok:#1e8a52;--warn:#a5650a;--bad:#c33a3d;--info:#2a68c8;
+  --sh:0 10px 28px rgba(20,30,60,.10);color-scheme:light
+}
+.app[data-fs=l]{--fz:17px}
+.app[data-motion=off] *{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion:reduce){.app *{transition:none!important;animation:none!important}}
+.app :focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
+
+/* ---------- Pasek boczny ---------- */
+.side{background:var(--bg2);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px;gap:4px;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;text-decoration:none}
+.brand .logo{width:36px;height:36px;flex:none}
+.brand b{font:700 17px/1.1 var(--ffd);letter-spacing:.02em;color:var(--ink)}
+.brand small{display:block;font-size:11px;color:var(--ink3);letter-spacing:0}
+.ngroup{font-size:12px;color:var(--ink3);padding:14px 12px 4px}
+.nav{display:flex;align-items:center;gap:12px;padding:0 12px;height:40px;border-radius:10px;color:var(--ink2);text-decoration:none;border:0;background:none;width:100%;text-align:left;font-size:14px;position:relative}
+.nav:hover{background:var(--surf2);color:var(--ink)}
+.nav[aria-current=page]{background:var(--gold-soft);color:var(--gold2)}
+.nav[aria-current=page]::before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--gold)}
+.nav svg{width:20px;height:20px;flex:none}
+.nav .cnt{margin-left:auto;background:var(--bad);color:#fff;font-size:11px;font-weight:700;border-radius:20px;padding:1px 7px}
+.side .foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+.uidcard{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--surf);border:1px solid var(--line);margin-top:8px}
+.uidcard .t{font-size:13px;line-height:1.3}
+.uidcard .t small{color:var(--ink3);display:block}
+
+/* ---------- Obszar główny ---------- */
+.main{display:grid;grid-template-rows:64px minmax(0,1fr);min-height:0}
+.top{display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 85%,transparent)}
+.crumbs{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink3);white-space:nowrap;overflow:hidden}
+.crumbs a{text-decoration:none;color:var(--ink3)}
+.crumbs a:hover{color:var(--ink)}
+.crumbs b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.crumbs svg{width:14px;height:14px;flex:none}
+.search{margin-left:auto;display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surf);color:var(--ink3);min-width:220px;font-size:14px}
+.search:hover{border-color:var(--line2)}
+.search svg{width:18px;height:18px}
+.search kbd{margin-left:auto}
+kbd{font:600 11px/1 var(--ff);padding:4px 6px;border-radius:6px;border:1px solid var(--line2);background:var(--surf2);color:var(--ink2)}
+.ibtn{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--surf);color:var(--ink2);position:relative;flex:none}
+.ibtn:hover{color:var(--ink);border-color:var(--line2)}
+.ibtn svg{width:20px;height:20px}
+.ibtn .dot{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px;border:2px solid var(--bg)}
+.resinpill{text-decoration:none;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surf);font-weight:600;font-size:14px;white-space:nowrap;color:var(--ink)}
+.resinpill svg{width:18px;height:18px;color:var(--hydro)}
+.resinpill small{font-weight:500;color:var(--ink3)}
+.content{overflow-y:auto;padding:28px 28px 48px}
+.wrap{max-width:1440px;margin:0 auto}
+
+/* ---------- Typografia ---------- */
+h1,h2,h3{margin:0;font-weight:600}
+.h1{font:600 30px/1.15 var(--ffd);letter-spacing:.01em}
+.h2{font:600 19px/1.25 var(--ffd)}
+.h3{font-size:15px;font-weight:600}
+.muted{color:var(--ink2)}
+.faint{color:var(--ink3);font-size:13px}
+.num{font-variant-numeric:tabular-nums}
+.phead{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.phead p{margin:6px 0 0;color:var(--ink2);max-width:70ch}
+.phead .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.sample{font-size:12px;color:var(--ink3);margin-top:28px;display:flex;gap:6px;align-items:center}
+.sample svg{width:14px;height:14px}
+
+/* ---------- Przyciski i kontrolki ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line2);background:var(--surf2);color:var(--ink);font-weight:600;font-size:14px;white-space:nowrap;text-decoration:none;transition:background .15s,border-color .15s,transform .1s}
+.btn:hover{border-color:var(--gold);background:var(--surf3)}
+.btn:active{transform:translateY(1px)}
+.btn svg{width:18px;height:18px}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:var(--on-gold)}
+.btn.pri:hover{background:var(--gold2);border-color:var(--gold2)}
+.btn.ghost{background:none;border-color:transparent;color:var(--ink2)}
+.btn.ghost:hover{background:var(--surf2);color:var(--ink)}
+.btn.danger{color:var(--bad)}
+.btn.sm{height:32px;padding:0 12px;font-size:13px;border-radius:8px}
+.btn.lg{height:48px;padding:0 22px;font-size:15px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;font-weight:600;color:var(--ink2)}
+.inp,.sel{height:42px;border-radius:10px;border:1px solid var(--line2);background:var(--surf);padding:0 12px;font-size:15px;width:100%}
+.inp:focus,.sel:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.inp.err{border-color:var(--bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 18%,transparent)}
+.hint{font-size:13px;color:var(--ink3)}
+.hint.err{color:var(--bad)}
+.hint.ok{color:var(--ok)}
+.sel{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink3) 50%),linear-gradient(135deg,var(--ink3) 50%,transparent 50%);background-position:calc(100% - 18px) 18px,calc(100% - 13px) 18px;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:var(--surf);color:var(--ink2);font-size:13px;font-weight:500;white-space:nowrap}
+button.chip:hover{border-color:var(--gold);color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--gold-soft);border-color:var(--gold);color:var(--ink)}
+.chip svg{width:16px;height:16px}
+.chip.el{--c:var(--gold)}
+.chip.el svg{color:var(--c)}
+.chip.el[aria-pressed=true]{background:color-mix(in srgb,var(--c) 18%,transparent);border-color:var(--c)}
+.tag{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:7px;font-size:12px;font-weight:600;background:var(--surf3);color:var(--ink2);white-space:nowrap}
+.tag svg{width:14px;height:14px}
+.tag.el{--c:var(--gold);background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--ink)}
+.tag.el svg{color:var(--c)}
+.tag.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.tag.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.tag.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.tag.gold{background:var(--gold-soft);color:var(--gold2)}
+.switch{position:relative;width:44px;height:26px;flex:none;border-radius:13px;background:var(--surf3);border:1px solid var(--line2);transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--ink3);transition:transform .2s,background .2s}
+.switch[aria-checked=true]{background:var(--gold);border-color:var(--gold)}
+.switch[aria-checked=true]::after{transform:translateX(18px);background:var(--on-gold)}
+.check{width:22px;height:22px;flex:none;border-radius:6px;border:2px solid var(--line2);background:none;display:grid;place-items:center;padding:0;color:transparent}
+.check svg{width:14px;height:14px}
+.check[aria-checked=true]{background:var(--gold);border-color:var(--gold);color:var(--on-gold)}
+input[type=range]{accent-color:var(--gold);width:100%}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px;overflow-x:auto}
+.tabs button{border:0;background:none;height:44px;padding:0 14px;color:var(--ink2);font-weight:600;font-size:14px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--gold2);border-bottom-color:var(--gold)}
+
+/* ---------- Karty i siatki ---------- */
+.card{background:var(--surf);border:1px solid var(--line);border-radius:var(--rad);padding:18px}
+.card.pad0{padding:0}
+.chead{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.chead .h3{display:flex;align-items:center;gap:8px}
+.chead .h3 svg{width:18px;height:18px;color:var(--gold)}
+.chead .r{margin-left:auto;display:flex;gap:6px;align-items:center}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.split.l{grid-template-columns:300px minmax(0,1fr)}
+.row{display:flex;align-items:center;gap:10px}
+.row.wrapr{flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:10px}
+.sp{flex:1}
+.divider{height:1px;background:var(--line);margin:14px 0}
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.li:last-child{border-bottom:0}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;font-size:14px}
+.kv dt{color:var(--ink2)}
+.kv dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:4px;background:var(--surf3);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--gold)}
+.empty{text-align:center;padding:40px 16px;color:var(--ink2)}
+.empty svg{width:40px;height:40px;color:var(--ink3);margin-bottom:8px}
+
+/* ---------- Awatary, gwiazdki, ikony żywiołów ---------- */
+.ava{--c:var(--gold);--s:48px;width:var(--s);height:var(--s);border-radius:50%;flex:none;position:relative;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 75%,#fff 25%) 0%,var(--c) 45%,color-mix(in srgb,var(--c) 45%,#000 55%) 100%);
+  box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--rc,var(--line2))}
+.ava.r5{--rc:var(--r5)}.ava.r4{--rc:var(--r4)}
+.ava>span{font:700 calc(var(--s)*.36)/1 var(--ffd);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.ava .badge{position:absolute;right:-4px;bottom:-4px;width:calc(var(--s)*.42);height:calc(var(--s)*.42);min-width:18px;min-height:18px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;box-shadow:0 0 0 2px var(--bg)}
+.ava .badge svg{width:70%;height:70%;color:var(--c)}
+.ava.off{filter:grayscale(.85) brightness(.7)}
+.ava.empty{background:var(--surf2);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--line2)}
+.stars{color:var(--r5);letter-spacing:1px;font-size:13px;white-space:nowrap}
+.stars.r4{color:var(--r4)}
+.elico{width:18px;height:18px;flex:none;color:var(--c)}
+
+/* ---------- Panel główny ---------- */
+.hero{position:relative;border-radius:18px;padding:26px 28px;overflow:hidden;margin-bottom:20px;border:1px solid var(--line);
+  background:linear-gradient(120deg,#16224a 0%,#101833 55%,#1d1a2e 100%)}
+.app[data-theme=light] .hero{background:linear-gradient(120deg,#203063 0%,#18244a 60%,#2b2540 100%);color:#e9edf7}
+.app[data-theme=light] .hero .muted{color:#c3cbe0}
+.hero svg.sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero .in{position:relative;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.hero .h1{color:#f5e6c0}
+.hero .stats{margin-left:auto;display:flex;gap:28px}
+.hero .stat b{display:block;font:600 24px/1.1 var(--ffd);color:#fff}
+.hero .stat span{font-size:12px;color:#b8c1da}
+.dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.w{grid-column:span 4}
+.w.wide{grid-column:span 8}
+.w.full{grid-column:span 12}
+.w.editing{outline:2px dashed var(--line2);outline-offset:4px}
+.w.hidden{opacity:.4}
+.wtools{display:flex;gap:4px}
+.wtools .ibtn{width:32px;height:32px}
+.wtools .ibtn svg{width:16px;height:16px}
+.resin{display:flex;align-items:center;gap:20px}
+.ring{--p:50;--c:var(--hydro);width:132px;height:132px;flex:none;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .v{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .v b{font:600 30px/1 var(--ffd)}
+.ring .v small{color:var(--ink3);font-size:12px;margin-top:4px}
+.big{font:600 26px/1.1 var(--ffd)}
+.exp{display:flex;align-items:center;gap:10px;padding:8px 0}
+.exp .bar{flex:1}
+.farm{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;background:var(--surf2);border:1px solid var(--line)}
+.farm .mat{width:40px;height:40px;border-radius:10px;flex:none;display:grid;place-items:center;background:linear-gradient(160deg,var(--mc,#7a5fc8),color-mix(in srgb,var(--mc,#7a5fc8) 40%,#000))}
+.farm .mat svg{width:22px;height:22px;color:#fff}
+.avastack{display:flex}
+.avastack .ava{margin-left:-8px}
+.avastack .ava:first-child{margin-left:0}
+.banner{position:relative;border-radius:12px;padding:14px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(110deg,color-mix(in srgb,var(--c) 28%,var(--surf2)) 0%,var(--surf2) 70%)}
+.banner .row{position:relative}
+
+/* ---------- Postacie ---------- */
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.filters .inp{max-width:260px}
+.filters .sel{width:auto}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.ccard{border:1px solid var(--line);background:var(--surf);border-radius:var(--rad);padding:16px;text-align:left;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden;transition:border-color .15s,transform .15s}
+.ccard::before{content:"";position:absolute;inset:0 0 auto;height:70px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,transparent),transparent)}
+.ccard>*{position:relative}
+.ccard:hover{border-color:var(--c);transform:translateY(-2px)}
+.ccard .nm{font-weight:700;font-size:15px}
+.ccard .meta{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2)}
+.ccard.off{opacity:.62}
+.chero{position:relative;border-radius:18px;padding:24px;margin-bottom:20px;border:1px solid var(--line);overflow:hidden;
+  background:linear-gradient(115deg,color-mix(in srgb,var(--c) 30%,var(--surf)) 0%,var(--surf) 60%)}
+.chero .in{display:flex;gap:22px;align-items:center;flex-wrap:wrap;position:relative}
+.chero .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.chero .glyph{position:absolute;right:-40px;top:-40px;width:260px;height:260px;color:var(--c);opacity:.12}
+.talent{display:flex;gap:14px;align-items:center;padding:14px;border-radius:12px;background:var(--surf2);border:1px solid var(--line)}
+.talent .lv{margin-left:auto;display:flex;align-items:center;gap:8px}
+.talent .lv b{font:600 22px/1 var(--ffd);min-width:26px;text-align:center}
+.tico{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 22%,var(--surf3));color:var(--c)}
+.tico svg{width:22px;height:22px}
+.cons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.con{text-align:center;padding:14px 8px;border-radius:12px;border:1px solid var(--line);background:var(--surf2)}
+.con .o{width:46px;height:46px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;border:2px solid var(--line2);color:var(--ink3);font:700 15px var(--ffd)}
+.con.on .o{border-color:var(--c);background:color-mix(in srgb,var(--c) 25%,transparent);color:var(--ink);box-shadow:0 0 18px color-mix(in srgb,var(--c) 45%,transparent)}
+.con p{margin:0;font-size:12px;color:var(--ink2)}
+
+/* ---------- Kreator buildu / artefakty ---------- */
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.slot{border:1px solid var(--line);background:var(--surf2);border-radius:12px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:170px;transition:border-color .15s}
+.slot:hover{border-color:var(--gold)}
+.slot .sh{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink3)}
+.slot .sh svg{width:18px;height:18px;color:var(--gold)}
+.slot .ms{font-weight:700;font-size:14px}
+.slot ul,.acard ul{margin:0;padding:0;list-style:none;font-size:12.5px;color:var(--ink2)}
+.slot ul li,.acard ul li{display:flex;justify-content:space-between;gap:6px}
+.slot ul li.hi,.acard ul li.hi{color:var(--gold2);font-weight:600}
+.statt{width:100%;border-collapse:collapse;font-size:14px}
+.statt td{padding:9px 0;border-bottom:1px solid var(--line)}
+.statt tr:last-child td{border-bottom:0}
+.statt td:nth-child(2),.statt td:nth-child(3){text-align:right;font-variant-numeric:tabular-nums}
+.statt td:nth-child(2){font-weight:700}
+.up{color:var(--ok)}.down{color:var(--bad)}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.acard{border:1px solid var(--line);background:var(--surf);border-radius:12px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:6px;position:relative;transition:border-color .15s}
+.acard:hover{border-color:var(--line2)}
+.acard[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.acard .top2{display:flex;align-items:center;gap:8px}
+.acard .aico{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(160deg,#6d5a2c,#2e2614);color:#f2d48e;flex:none}
+.acard .aico svg{width:20px;height:20px}
+.acard .set{font-size:12px;color:var(--ink3);line-height:1.25}
+.acard .trash{position:absolute;top:10px;right:10px}
+.cv{font:700 13px var(--ff);padding:2px 8px;border-radius:6px}
+.cv.s{background:rgba(227,170,76,.18);color:var(--r5)}
+.cv.a{background:rgba(92,201,139,.16);color:var(--ok)}
+.cv.b{background:var(--surf3);color:var(--ink2)}
+.cv.c{background:rgba(242,105,107,.16);color:var(--bad)}
+
+/* ---------- Planer ---------- */
+.goal{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surf2)}
+.goal .t{flex:1}
+.goal .t b{display:block}
+.mrow{display:grid;grid-template-columns:44px minmax(0,1fr) 140px 110px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:0}
+.mrow .mat{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(160deg,var(--mc),color-mix(in srgb,var(--mc) 40%,#000))}
+.mrow .mat svg{width:20px;height:20px;color:#fff}
+.mrow .q{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+
+/* ---------- Mapa ---------- */
+.mapwrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#0b2236;height:calc(100cqh - 200px);min-height:420px}
+.mapwrap svg.map{width:100%;height:100%;display:block;cursor:grab;touch-action:none;user-select:none}
+.mapwrap svg.map.drag{cursor:grabbing}
+.mapctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.mapctl .ibtn{background:color-mix(in srgb,var(--surf) 90%,transparent)}
+.mappop{position:absolute;left:12px;bottom:12px;width:300px;max-width:calc(100% - 24px)}
+.mk{cursor:pointer}
+.mk circle.b{stroke:#0b1020;stroke-width:2}
+.mk.done{opacity:.35}
+.mk.sel circle.b{stroke:#fff;stroke-width:3}
+.reg{fill:var(--rf);stroke:rgba(255,255,255,.35);stroke-width:1.5}
+.reglbl{font:600 18px var(--ffd);fill:rgba(255,255,255,.85);paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:4px;pointer-events:none}
+
+/* ---------- Wisze ---------- */
+.pity{display:flex;flex-direction:column;gap:12px}
+.pity .big{font-size:40px}
+.pbar{position:relative;height:12px;border-radius:6px;background:var(--surf3);overflow:visible}
+.pbar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,var(--r4),var(--r5))}
+.pbar .soft{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--warn)}
+.hist{width:100%;border-collapse:collapse;font-size:14px}
+.hist th{text-align:left;font-size:12px;color:var(--ink3);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+.hist td{padding:10px;border-bottom:1px solid var(--line)}
+.hist tr.r5 td:first-child{box-shadow:inset 3px 0 var(--r5)}
+.hist tr.r4 td:first-child{box-shadow:inset 3px 0 var(--r4)}
+.pchart{display:flex;align-items:flex-end;gap:8px;height:180px;padding-top:10px;border-bottom:1px solid var(--line)}
+.pchart .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;min-width:0}
+.pchart .c i{display:block;width:100%;max-width:44px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,var(--r5),color-mix(in srgb,var(--r5) 50%,transparent))}
+.pchart .c i.lost{background:linear-gradient(180deg,var(--bad),color-mix(in srgb,var(--bad) 40%,transparent))}
+.pchart .c b{font-size:12px}
+.pchart .c span{font-size:11px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* ---------- Kalendarz ---------- */
+.gantt{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--surf);overflow:hidden}
+.gscroll{overflow-x:auto}
+.ginner{min-width:760px;position:relative;overflow:hidden}
+.gaxis{display:grid;grid-template-columns:220px minmax(0,1fr);border-bottom:1px solid var(--line);height:40px}
+.gaxis .ticks{position:relative}
+.gaxis .ticks span{position:absolute;top:12px;font-size:12px;color:var(--ink3);transform:translateX(-50%);white-space:nowrap}
+.gsec{padding:10px 16px 4px;font-size:12px;color:var(--ink3);font-weight:600;background:var(--surf2);border-bottom:1px solid var(--line)}
+.grow{display:grid;grid-template-columns:220px minmax(0,1fr);border-bottom:1px solid var(--line);min-height:48px}
+.grow .lbl{padding:8px 16px;font-size:13px;display:flex;align-items:center;gap:8px;border-right:1px solid var(--line)}
+.grow .trk{position:relative}
+.gb{position:absolute;top:10px;height:28px;border-radius:8px;padding:0 10px;display:flex;align-items:center;font-size:12px;font-weight:600;color:#10131c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;text-align:left}
+.gb.past{opacity:.45}
+.gtoday{position:absolute;top:0;bottom:0;width:2px;background:var(--bad);z-index:2;pointer-events:none}
+.gtoday b{position:absolute;top:2px;left:4px;font-size:11px;color:var(--bad);white-space:nowrap}
+.gmark{position:absolute;top:8px;width:32px;height:32px;margin-left:-16px;border-radius:8px;display:grid;place-items:center;background:var(--surf3);color:var(--gold2);border:1px solid var(--line2)}
+.gmark svg{width:16px;height:16px}
+
+/* ---------- Drużyna / Abyss ---------- */
+.tslots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tslot{border:1px dashed var(--line2);border-radius:14px;padding:18px 12px;text-align:center;background:var(--surf2);display:flex;flex-direction:column;align-items:center;gap:8px;min-height:200px;justify-content:center;position:relative}
+.tslot.f{border-style:solid;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 20%,var(--surf2)),var(--surf2))}
+.tslot .x{position:absolute;top:8px;right:8px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px}
+.pick button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;color:var(--ink2);padding:6px 2px;border-radius:10px}
+.pick button:hover{background:var(--surf2);color:var(--ink)}
+.pick button[aria-pressed=true]{opacity:.35}
+.reac{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--surf2);font-size:13px}
+.chamber{border:1px solid var(--line);border-radius:14px;background:var(--surf);padding:16px}
+.halves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.half{border-radius:12px;background:var(--surf2);padding:12px;display:flex;flex-direction:column;gap:8px;border:1px solid var(--line)}
+.starbtn{border:0;background:none;padding:2px;color:var(--line2)}
+.starbtn svg{width:24px;height:24px}
+.starbtn.on{color:var(--r5)}
+
+/* ---------- Osiągnięcia / powiadomienia ---------- */
+.catbtn{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:12px;border:1px solid transparent;background:none;text-align:left;width:100%}
+.catbtn:hover{background:var(--surf2)}
+.catbtn[aria-current=true]{background:var(--gold-soft);border-color:color-mix(in srgb,var(--gold) 40%,transparent)}
+.ach{display:flex;align-items:center;gap:14px;padding:14px;border-bottom:1px solid var(--line)}
+.ach:last-child{border-bottom:0}
+.ach.done .t b{text-decoration:line-through;text-decoration-color:var(--ink3);color:var(--ink2)}
+.ach .t{flex:1}
+.ach .t b{display:block;font-size:14px}
+.ach .pr{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--gold2);white-space:nowrap}
+.ach .pr svg{width:16px;height:16px}
+.notif{display:flex;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line);align-items:flex-start}
+.notif:last-child{border-bottom:0}
+.notif.un{background:color-mix(in srgb,var(--gold) 6%,transparent)}
+.notif .ni{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+.notif .ni svg{width:20px;height:20px}
+.notif .t{flex:1}
+.notif .t b{display:block;font-size:14px}
+.notif .t p{margin:2px 0 0;font-size:13px;color:var(--ink2)}
+.notif .when{font-size:12px;color:var(--ink3);white-space:nowrap}
+.udot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none;margin-top:6px}
+
+/* ---------- Ustawienia ---------- */
+.setrow{display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.setrow:last-child{border-bottom:0}
+.setrow .t{flex:1}
+.setrow .t b{display:block;font-size:14px;font-weight:600}
+.setrow .t span{font-size:13px;color:var(--ink3)}
+.segc{display:inline-flex;background:var(--surf2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.segc button{border:0;background:none;height:34px;padding:0 12px;border-radius:7px;font-size:13px;font-weight:600;color:var(--ink2)}
+.segc button[aria-pressed=true]{background:var(--surf);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.app[data-theme=light] .segc button[aria-pressed=true]{background:var(--gold);color:var(--on-gold)}
+.kbdt{width:100%;border-collapse:collapse;font-size:14px}
+.kbdt td{padding:9px 0;border-bottom:1px solid var(--line)}
+.kbdt td:last-child{text-align:right}
+
+/* ---------- Onboarding ---------- */
+.ob{grid-column:1/-1;position:relative;overflow-y:auto;display:grid;place-items:center;padding:32px 20px;
+  background:radial-gradient(ellipse at 20% 0%,#243266 0%,transparent 55%),radial-gradient(ellipse at 90% 100%,#3a2a4a 0%,transparent 50%),#0b1020}
+.app[data-theme=light] .ob{background:radial-gradient(ellipse at 20% 0%,#cfd8f2 0%,transparent 55%),radial-gradient(ellipse at 90% 100%,#efe2c8 0%,transparent 50%),#eef1f7}
+.ob svg.sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.obcard{position:relative;width:min(560px,100%);background:color-mix(in srgb,var(--surf) 92%,transparent);border:1px solid var(--line);border-radius:20px;padding:32px;box-shadow:var(--sh);backdrop-filter:blur(6px)}
+.steps{display:flex;gap:6px;margin-bottom:24px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--surf3)}
+.steps i.on{background:var(--gold)}
+.feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0 24px}
+.feat div{display:flex;gap:10px;align-items:center;font-size:13.5px;padding:10px;border-radius:10px;background:var(--surf2)}
+.feat svg{width:20px;height:20px;color:var(--gold);flex:none}
+.optc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.opt{border:1px solid var(--line2);border-radius:12px;padding:12px;background:var(--surf2);text-align:center;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.opt[aria-pressed=true]{border-color:var(--gold);background:var(--gold-soft);box-shadow:0 0 0 3px var(--gold-soft)}
+.opt .pv{width:100%;height:56px;border-radius:6px;background:var(--surf3);display:flex;gap:3px;padding:5px}
+.opt .pv i{background:var(--line2);border-radius:3px;flex:1}
+.opt .pv i.s{flex:.25}
+
+/* ---------- Tryb mini ---------- */
+.mini{max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.mini .card{padding:14px}
+.mini .ring{width:112px;height:112px}
+
+/* ---------- Nakładki: modal, paleta, toast, dropdown ---------- */
+.ovl{position:absolute;inset:0;z-index:50;background:rgba(3,6,14,.6);display:grid;place-items:center;padding:20px;animation:fade .15s}
+.ovl.top{place-items:start center;padding-top:10cqh}
+.modal{width:min(640px,100%);max-height:calc(100% - 20px);overflow:auto;background:var(--surf);border:1px solid var(--line2);border-radius:18px;box-shadow:var(--sh);animation:pop .18s}
+.modal .mh{display:flex;align-items:center;gap:10px;padding:18px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surf);z-index:1}
+.modal .mb{padding:20px}
+.modal .mf{display:flex;gap:8px;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line)}
+.pal{width:min(620px,100%);background:var(--surf);border:1px solid var(--line2);border-radius:16px;box-shadow:var(--sh);overflow:hidden;animation:pop .15s}
+.pal .pin{display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line)}
+.pal .pin svg{width:20px;height:20px;color:var(--ink3)}
+.pal .pin input{flex:1;height:56px;border:0;background:none;font-size:16px;outline:none}
+.pal .res{max-height:360px;overflow:auto;padding:8px}
+.pal .res .gl{font-size:12px;color:var(--ink3);padding:8px 10px 4px}
+.pal .it{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;width:100%;border:0;background:none;text-align:left;font-size:14px}
+.pal .it[aria-selected=true]{background:var(--gold-soft);color:var(--gold2)}
+.pal .it svg{width:18px;height:18px;color:var(--ink3)}
+.pal .it .ava{--s:28px}
+.pal .ft{display:flex;gap:14px;padding:10px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--ink3)}
+.dd{position:absolute;z-index:40;top:60px;right:24px;width:380px;max-width:calc(100% - 24px);background:var(--surf);border:1px solid var(--line2);border-radius:16px;box-shadow:var(--sh);overflow:hidden;animation:pop .15s}
+.dd .ddh{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.toasts{position:absolute;z-index:60;bottom:20px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:max-content;max-width:calc(100% - 24px)}
+.toast{display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:500;box-shadow:var(--sh);animation:pop .2s}
+.toast svg{width:18px;height:18px;color:var(--ok);flex:none}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}}
+
+/* ---------- Dolna nawigacja (wąskie ekrany) ---------- */
+.bnav{display:none}
+
+/* =================== Responsywność (container queries) =================== */
+/* Pełny ekran ≥ 1280 – domyślny układ powyżej */
+@container app (max-width:1499px){
+  .w{grid-column:span 6}.w.wide{grid-column:span 12}
+  .split{grid-template-columns:minmax(0,1fr) 340px}
+}
+/* Pół ekranu: 720–1279 px – pasek boczny zwinięty do ikon */
+@container app (max-width:1279px){
+  .app{grid-template-columns:76px minmax(0,1fr)}
+  .side{padding:16px 10px;align-items:center}
+  .brand{padding:4px 0 14px}.brand div,.ngroup,.nav span,.uidcard .t,.nav .cnt{display:none}
+  .ngroup{display:block;height:1px;background:var(--line);padding:0;margin:8px 6px;width:40px;font-size:0}
+  .nav{width:48px;height:44px;justify-content:center;padding:0}
+  .nav[aria-current=page]::before{left:-10px}
+  .uidcard{padding:6px;border:0;background:none}
+  .content{padding:22px 22px 40px}
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .split{grid-template-columns:minmax(0,1fr)}
+  .split.l{grid-template-columns:230px minmax(0,1fr)}
+  .slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hero .stats{margin-left:0}
+  .search{min-width:0}
+  .search span{display:none}
+}
+/* Wąsko: < 720 px – tryb mini / telefon: dolna nawigacja */
+@container app (max-width:719px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .side{display:none}
+  .main{grid-template-rows:56px minmax(0,1fr) 64px}
+  .top{padding:0 12px;gap:8px}
+  .search{margin-left:auto;width:40px;height:40px;padding:0;justify-content:center;border-radius:10px}
+  .search kbd{display:none}
+  .resinpill small,.top .hide-n{display:none}
+  .resinpill{padding:0 10px}
+  .content{padding:16px 14px 28px}
+  .h1{font-size:24px}
+  .phead{margin-bottom:16px}
+  .phead .acts{margin-left:0;width:100%}
+  .dash{grid-template-columns:minmax(0,1fr)}
+  .w,.w.wide,.w.full{grid-column:auto}
+  .g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}
+  .hero{padding:20px}
+  .hero .stats{gap:18px;width:100%;justify-content:space-between}
+  .resin{flex-direction:column;align-items:stretch;text-align:center}.resin .ring{margin:0 auto}
+  .cgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .ccard{padding:12px}
+  .slots{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .agrid{grid-template-columns:minmax(0,1fr)}
+  .tslots{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tslot{min-height:150px}
+  .halves{grid-template-columns:minmax(0,1fr)}
+  .cons{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mrow{grid-template-columns:40px minmax(0,1fr) 84px}
+  .mrow .bar{display:none}
+  .optc,.feat{grid-template-columns:minmax(0,1fr)}
+  .split.l{grid-template-columns:minmax(0,1fr)}
+  .split.l>.mapwrap{order:-1}
+  .obcard{padding:22px}
+  .filters .inp{max-width:none;flex:1 1 100%}
+  .mapwrap{height:calc(100cqh - 260px);min-height:360px}
+  .dd{right:8px;top:52px}
+  .chero .acts{margin-left:0}
+  .crumbs a,.crumbs svg{display:none}
+  .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg2)}
+  .bnav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--ink3);position:relative}
+  .bnav button svg{width:22px;height:22px}
+  .bnav button[aria-current=page]{color:var(--gold2)}
+  .bnav button[aria-current=page]::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
+  .modal{max-height:calc(100% - 10px)}
+  .ovl.sheet{place-items:end stretch;padding:0}
+  .ovl.sheet .modal{width:100%;border-radius:18px 18px 0 0}
+}
+.ccard{text-decoration:none;color:inherit}
+.spin{width:18px;height:18px;border:2px solid var(--line2);border-top-color:var(--gold);border-radius:50%;animation:rot .8s linear infinite;flex:none;display:inline-block}
+@keyframes rot{to{transform:rotate(360deg)}}
+.tico svg{width:20px;height:20px}
+.li svg{flex:none}
+.ibtn[disabled]{opacity:.35;pointer-events:none}
+a.li{color:inherit}
+.hero .stat b{white-space:nowrap}
+@container app (max-width:719px){.hero .stats{display:grid;grid-template-columns:repeat(4,auto);gap:10px}.hero .stat b{font-size:19px}.hero .stat span{font-size:11px}}
+
+/* ---------- documentation modes ---------- */
+body.shot .demo{display:none}
+body.shot .stage{height:100%}
+.app.wf{--bg:#f2f2f2;--bg2:#fafafa;--surf:#fff;--surf2:#f1f1f1;--surf3:#e0e0e0;--line:#cdcdcd;--line2:#b0b0b0;
+  --ink:#222;--ink2:#555;--ink3:#8a8a8a;--gold:#5c5c5c;--gold2:#333;--on-gold:#fff;--gold-soft:rgba(0,0,0,.06);
+  --ok:#6d6d6d;--warn:#6d6d6d;--bad:#6d6d6d;--info:#6d6d6d;
+  --pyro:#a8a8a8;--hydro:#a8a8a8;--anemo:#a8a8a8;--electro:#a8a8a8;--dendro:#a8a8a8;--cryo:#a8a8a8;--geo:#a8a8a8;--r5:#8c8c8c;--r4:#b4b4b4;
+  --ffd:Arial,Helvetica,sans-serif;--ff:Arial,Helvetica,sans-serif;--sh:none;color-scheme:light;filter:grayscale(1)}
+.app.wf *{box-shadow:none!important;text-shadow:none!important}
+.app.wf .sky,.app.wf .glyph{display:none}
+.app.wf .hero,.app.wf .chero,.app.wf .ava,.app.wf .ccard::before,.app.wf .banner{background:#e4e4e4!important}
+.app.wf .hero .h1,.app.wf .hero .stat b,.app.wf .hero .muted,.app.wf .hero .stat span{color:#222!important}
+.app.wf .card,.app.wf .ccard,.app.wf .acard,.app.wf .slot{border:1.5px dashed #a9a9a9}
+.app.wf .ob{background:#ececec!important}
+
+</style>
+</head>
+<body>
+<div class="demo" role="toolbar" aria-label="Prototype toolbar">
+  <b>Traveler's Codex <span>· prototype</span></b>
+  <div class="seg" id="dseg" role="group" aria-label="Simulated resolution">
+    <button data-p="auto" aria-pressed="true">Fit</button>
+    <button data-p="full" aria-pressed="false">Full 1920</button>
+    <button data-p="half" aria-pressed="false">Half 960</button>
+    <button data-p="mini" aria-pressed="false">Mini 360</button>
+    <button data-p="phone" aria-pressed="false">Phone 390</button>
+  </div>
+  <span class="dim" id="dsize"></span>
+  <span class="sp"></span>
+  <button class="dbtn" id="dviews">View map</button>
+  <button class="dbtn" id="dreset">Restart</button>
+</div>
+<div class="stage auto" id="stage"><div class="holder" id="holder"><div class="frame" id="frame"><div class="app" id="app" data-theme="dark"></div></div></div></div>
+<script>
+(()=>{'use strict';
+/* ===== Prototype sample data (fictional player account) ===== */
+const rng=(s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(20261215);
+const pickR=a=>a[Math.floor(rng()*a.length)];
+
+const EL={
+  pyro:{n:'Pyro',pl:'fire'},hydro:{n:'Hydro',pl:'water'},anemo:{n:'Anemo',pl:'wind'},electro:{n:'Electro',pl:'electricity'},
+  dendro:{n:'Dendro',pl:'nature'},cryo:{n:'Cryo',pl:'ice'},geo:{n:'Geo',pl:'earth'}};
+const WT={sword:'Sword',claymore:'Claymore',polearm:'Polearm',bow:'Bow',catalyst:'Catalyst'};
+const ROLE={dps:'Main DPS',sub:'Sub DPS',sup:'Support',heal:'Healer',shield:'Shielder'};
+
+const CHARS=[
+ ['hu-tao','Hu Tao','pyro','polearm',5,'dps','Liyue','Diligence'],
+ ['diluc','Diluc','pyro','claymore',5,'dps','Mondstadt','Resistance'],
+ ['arlecchino','Arlecchino','pyro','polearm',5,'dps','Fontaine','Order'],
+ ['yoimiya','Yoimiya','pyro','bow',5,'dps','Inazuma','Transience'],
+ ['bennett','Bennett','pyro','sword',4,'heal','Mondstadt','Resistance'],
+ ['xiangling','Xiangling','pyro','polearm',4,'sub','Liyue','Diligence'],
+ ['furina','Furina','hydro','sword',5,'sub','Fontaine','Justice'],
+ ['neuvillette','Neuvillette','hydro','catalyst',5,'dps','Fontaine','Equity'],
+ ['yelan','Yelan','hydro','bow',5,'sub','Liyue','Prosperity'],
+ ['kokomi','Kokomi','hydro','catalyst',5,'heal','Inazuma','Transience'],
+ ['xingqiu','Xingqiu','hydro','sword',4,'sub','Liyue','Gold'],
+ ['kazuha','Kazuha','anemo','sword',5,'sup','Inazuma','Diligence'],
+ ['venti','Venti','anemo','bow',5,'sup','Mondstadt','Ballad'],
+ ['xiao','Xiao','anemo','polearm',5,'dps','Liyue','Prosperity'],
+ ['sucrose','Sucrose','anemo','catalyst',4,'sup','Mondstadt','Freedom'],
+ ['raiden','Raiden Shogun','electro','polearm',5,'dps','Inazuma','Light'],
+ ['yae','Yae Miko','electro','catalyst',5,'sub','Inazuma','Light'],
+ ['fischl','Fischl','electro','bow',4,'sub','Mondstadt','Ballad'],
+ ['kuki','Kuki Shinobu','electro','sword',4,'heal','Inazuma','Elegance'],
+ ['nahida','Nahida','dendro','catalyst',5,'sub','Sumeru','Ingenuity'],
+ ['alhaitham','Alhaitham','dendro','sword',5,'dps','Sumeru','Ingenuity'],
+ ['collei','Collei','dendro','bow',4,'sub','Sumeru','Praxis'],
+ ['ganyu','Ganyu','cryo','bow',5,'dps','Liyue','Diligence'],
+ ['ayaka','Kamisato Ayaka','cryo','sword',5,'dps','Inazuma','Elegance'],
+ ['shenhe','Shenhe','cryo','polearm',5,'sup','Liyue','Prosperity'],
+ ['layla','Layla','cryo','sword',4,'shield','Sumeru','Ingenuity'],
+ ['zhongli','Zhongli','geo','polearm',5,'shield','Liyue','Gold'],
+ ['navia','Navia','geo','claymore',5,'dps','Fontaine','Order'],
+ ['noelle','Noelle','geo','claymore',4,'shield','Mondstadt','Resistance'],
+].map(([id,name,el,w,r,role,region,book],i)=>({id,name,el,w,r,role,region,book,
+  hp:Math.round((r==5?14500:11000)+((i*977)%2600)),atk:Math.round((r==5?300:230)+((i*53)%60)),def:Math.round((r==5?780:650)+((i*41)%160))}));
+const CH=Object.fromEntries(CHARS.map(c=>[c.id,c]));
+
+/* owned characters: [level, constellation, [attack, skill, burst], friendship] */
+const OWN={
+ 'hu-tao':[90,1,[10,10,10],10],furina:[80,0,[1,8,8],7],kazuha:[90,0,[1,6,6],10],nahida:[90,2,[6,8,8],10],raiden:[90,2,[6,9,10],10],
+ bennett:[80,6,[1,9,10],10],xiangling:[80,6,[1,6,9],10],xingqiu:[80,6,[1,9,9],10],yelan:[90,0,[1,9,9],8],fischl:[80,6,[6,8,8],10],
+ zhongli:[90,0,[1,8,6],10],ganyu:[90,0,[10,8,8],10],ayaka:[80,0,[8,6,8],6],sucrose:[70,6,[1,6,6],10],neuvillette:[90,1,[10,9,8],9],
+ navia:[80,0,[9,9,6],5],kuki:[70,4,[1,6,6],6],collei:[60,3,[1,1,1],4],layla:[70,2,[1,6,6],5],noelle:[70,6,[6,6,6],10],
+ diluc:[80,1,[6,6,6],10],venti:[80,0,[1,6,6],8],yoimiya:[80,0,[8,6,6],6],xiao:[80,0,[8,8,6],8]};
+
+const BOOKS={
+ Freedom:['Freedom',[1,4]],Resistance:['Resistance',[2,5]],Ballad:['Ballad',[3,6]],
+ Prosperity:['Prosperity',[1,4]],Diligence:['Diligence',[2,5]],Gold:['Gold',[3,6]],
+ Transience:['Transience',[1,4]],Elegance:['Elegance',[2,5]],Light:['Light',[3,6]],
+ Admonition:['Admonition',[1,4]],Ingenuity:['Ingenuity',[2,5]],Praxis:['Praxis',[3,6]],
+ Equity:['Equity',[1,4]],Justice:['Justice',[2,5]],Order:['Order',[3,6]]};
+const BOOKREG={Freedom:'Mondstadt',Resistance:'Mondstadt',Ballad:'Mondstadt',Prosperity:'Liyue',Diligence:'Liyue',Gold:'Liyue',
+ Transience:'Inazuma',Elegance:'Inazuma',Light:'Inazuma',Admonition:'Sumeru',Ingenuity:'Sumeru',Praxis:'Sumeru',Equity:'Fontaine',Justice:'Fontaine',Order:'Fontaine'};
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+const WEAP={
+ sword:[['Mistsplitter Reforged',5,674,'cd',44.1],['Splendor of Tranquil Waters',5,542,'cd',88.2],['Freedom-Sworn',5,608,'em',198],['Favonius Sword',4,454,'er',61.3],['Sacrificial Sword',4,454,'er',61.3],['Iron Sting',4,510,'em',165]],
+ claymore:[['Verdict',5,674,'cr',22.1],["Wolf's Gravestone",5,608,'atkP',49.6],['Serpent Spine',4,510,'cr',27.6],['Favonius Greatsword',4,454,'er',61.3]],
+ polearm:[['Staff of Homa',5,608,'cd',66.2],['Engulfing Lightning',5,608,'er',55.1],["Crimson Moon's Semblance",5,674,'cr',22.1],['The Catch',4,510,'er',45.9],['Deathmatch',4,454,'cr',36.8]],
+ bow:[['Aqua Simulacra',5,542,'cd',88.2],['Elegy for the End',5,608,'er',55.1],['Thundering Pulse',5,608,'cd',66.2],['Favonius Warbow',4,454,'er',61.3],['The Stringless',4,510,'em',165]],
+ catalyst:[['A Thousand Floating Dreams',5,542,'em',265],['Tome of the Eternal Flow',5,542,'cd',88.2],["Kagura's Verity",5,608,'cd',66.2],['Sacrificial Fragments',4,454,'em',221],['Prototype Amber',4,510,'hpP',41.3]]};
+
+const ST={hp:'HP',atk:'ATK',def:'DEF',hpP:'HP%',atkP:'ATK%',defP:'DEF%',er:'Energy Recharge',em:'Elemental Mastery',cr:'CRIT Rate',cd:'CRIT DMG',heal:'Healing Bonus',dmg:'DMG Bonus'};
+const PCT=new Set(['hpP','atkP','defP','er','cr','cd','heal','dmg']);
+const fmtSt=(k,v)=>PCT.has(k)?v.toFixed(1)+'%':Math.round(v).toLocaleString('en-GB');
+const stName=(k,el)=>k==='dmg'?(EL[el]?EL[el].n+' ':'')+'DMG Bonus':({hpP:'HP',atkP:'ATK',defP:'DEF'}[k]||ST[k]);
+
+const SETS={
+ cw:['Crimson Witch of Flames','2-pc: +15% Pyro DMG. 4-pc: boosts Overloaded, Burning, Vaporize and Melt.'],
+ esf:['Emblem of Severed Fate','2-pc: +20% Energy Recharge. 4-pc: increases Elemental Burst DMG by 25% of Energy Recharge.'],
+ vv:['Viridescent Venerer','2-pc: +15% Anemo DMG. 4-pc: Swirl lowers enemy RES to that element by 40%.'],
+ gt:['Golden Troupe','2-pc: +20% Elemental Skill DMG. 4-pc: an extra +25% while the character is off-field.'],
+ mh:['Marechaussee Hunter','2-pc: +15% Normal and Charged Attack DMG. 4-pc: HP changes increase CRIT Rate.'],
+ dm:['Deepwood Memories','2-pc: +15% Dendro DMG. 4-pc: lowers enemy Dendro RES by 30%.'],
+ bs:['Blizzard Strayer','2-pc: +15% Cryo DMG. 4-pc: higher CRIT Rate against frozen enemies.'],
+ no:['Noblesse Oblige','2-pc: +20% Elemental Burst DMG. 4-pc: the burst grants the party +20% ATK.'],
+ gd:['Gilded Dreams','2-pc: +80 Elemental Mastery. 4-pc: bonus based on the elements of party members.'],
+ hod:['Heart of Depth','2-pc: +15% Hydro DMG. 4-pc: +30% Normal Attack DMG after using a skill.'],
+ tf:['Thundering Fury','2-pc: +15% Electro DMG. 4-pc: boosts Electro reactions and shortens skill cooldown.']};
+
+const SLOTS=[['flower','Flower of Life'],['plume','Plume of Death'],['sands','Sands of Eon'],['goblet','Goblet of Eonothem'],['circlet','Circlet of Logos']];
+const MAINV={hp:4780,atk:311,hpP:46.6,atkP:46.6,defP:58.3,er:51.8,em:187,dmg:46.6,cr:31.1,cd:62.2,heal:35.9};
+const ROLL={cr:[2.7,3.9],cd:[5.4,7.8],atkP:[4.1,5.8],hpP:[4.1,5.8],defP:[5.1,7.3],er:[4.5,6.5],em:[16,23],atk:[14,19],hp:[209,299],def:[16,23]};
+const ELS=Object.keys(EL);
+
+const ARTS=(()=>{const out=[];const setk=Object.keys(SETS);
+  for(let i=0;i<36;i++){
+    const slot=SLOTS[i%5][0];
+    const main=slot==='flower'?'hp':slot==='plume'?'atk':slot==='sands'?pickR(['atkP','atkP','hpP','er','em','defP']):slot==='goblet'?pickR(['dmg','dmg','dmg','atkP','hpP','em']):pickR(['cr','cd','cd','atkP','hpP','heal','em']);
+    const del=main==='dmg'?pickR(ELS):null;
+    const pool=Object.keys(ROLL).filter(k=>k!==main);
+    const subs=[];while(subs.length<4){const k=pickR(pool);if(!subs.find(s=>s[0]===k))subs.push([k,0])}
+    const rolls=4+5+(rng()<.3?0:-1)+1;
+    for(let r=0;r<rolls;r++){const s=r<4?subs[r]:pickR(subs);const[a,b]=ROLL[s[0]];s[1]+=a+(b-a)*rng()}
+    subs.forEach(s=>s[1]=PCT.has(s[0])?Math.round(s[1]*10)/10:Math.round(s[1]));
+    out.push({id:'a'+i,set:pickR(setk),slot,main,del,subs,lvl:20,lock:rng()<.45,trash:false});
+  }return out})();
+const cvOf=a=>{let v=0;a.subs.forEach(([k,x])=>{if(k==='cr')v+=2*x;if(k==='cd')v+=x});if(a.main==='cr')v+=0;return Math.round(v*10)/10};
+const gradeOf=cv=>cv>=38?['s','Excellent']:cv>=28?['a','Good']:cv>=18?['b','Average']:['c','Weak'];
+
+const MATCOL={mora:'#c9a227',book:'#7a5fc8',boss:'#c0504d',gem:'#3a9fd8',spec:'#5aa469',enemy:'#8a7f6a',crown:'#d6b45a',wboss:'#b65fa8'};
+const GOALS=[
+ {id:'g1',char:'furina',what:'Level 80 → 90',mats:[['mora','Mora',420000],['gem','Hydro gemstone (large)',6],['spec','Lakelight Lily',60],['enemy','Fluid Ichor',36],['boss','Water That Failed to Transcend',20]]},
+ {id:'g2',char:'kazuha',what:'Talents 6/6 → 9/9',mats:[['mora','Mora',1450000],['book','Philosophies of Diligence',36],['enemy','Famed Handguard',24],['wboss','Gilded Scale',4],['crown','Crown of Insight',0]]},
+ {id:'g3',char:'nahida',what:'Talents 8/8 → 10/10',mats:[['mora','Mora',1400000],['book','Philosophies of Ingenuity',32],['enemy','Fungal Nucleus',24],['wboss','Puppet Strings',4],['crown','Crown of Insight',2]]}];
+const HAVE={'Mora':2186400,'Hydro gemstone (large)':3,'Lakelight Lily':41,'Fluid Ichor':52,'Water That Failed to Transcend':11,'Philosophies of Diligence':14,'Famed Handguard':30,'Gilded Scale':2,'Crown of Insight':1,'Philosophies of Ingenuity':9,'Fungal Nucleus':12,'Puppet Strings':1};
+const SRC={mora:'Ley lines, 20 resin / 60,000 Mora',book:'Talent domain, 20 resin',boss:'World boss, 40 resin',gem:'World boss, 40 resin',spec:'Gathering on the map (no resin)',enemy:'Defeating enemies',wboss:'Weekly boss, 60 resin',crown:'Events and reputation'};
+
+const WISH_HIST=[
+ ['2026-12-11','Furina','char',5,74,'Character',true],['2026-12-11','Xingqiu','char',4,10,'Character'],['2026-12-02','The Catch','weapon',4,8,'Character'],
+ ['2026-11-20','Kuki Shinobu','char',4,9,'Character'],['2026-11-04','Qiqi','char',5,81,'Character',false],['2026-10-21','Navia','char',5,62,'Character',true],
+ ['2026-09-30','Neuvillette','char',5,77,'Character',true],['2026-09-02','Diluc','char',5,85,'Character',false],['2026-08-14','Yelan','char',5,48,'Character',true],
+ ['2026-07-25','Staff of Homa','weapon',5,63,'Weapon'],['2026-07-09','Ganyu','char',5,79,'Character',true]];
+const PITY={char:{now:27,max:90,soft:74,guar:false,label:'Character event'},weap:{now:12,max:80,soft:63,path:'Splendor of Tranquil Waters',pts:1,label:'Weapon event'},std:{now:41,max:90,soft:74,label:'Standard'}};
+
+const NOTIFS=[
+ {id:'n1',t:'resin',c:'hydro',i:'moon',h:'Resin almost full',p:'You have 180 / 200 resin. About 2 h 40 min until full.',w:'10 min ago',u:true},
+ {id:'n2',t:'exp',c:'anemo',i:'compass',h:'Expeditions finished',p:'3 of 5 characters have returned from expeditions. Claim the rewards in the game.',w:'35 min ago',u:true},
+ {id:'n3',t:'event',c:'pyro',i:'flag',h:'Event ends tomorrow',p:'“Winter Archery Tournament” – claim the rewards before it ends.',w:'2 h ago',u:true},
+ {id:'n4',t:'abyss',c:'electro',i:'tower',h:'Spiral Abyss resets in 2 days',p:'You are 6 stars short of full rewards this cycle.',w:'5 h ago',u:false},
+ {id:'n5',t:'tool',c:'geo',i:'zap',h:'Parametric Transformer ready',p:'You can use the gadget again to transmute materials.',w:'yesterday',u:false},
+ {id:'n6',t:'banner',c:'dendro',i:'star',h:'New banner in 15 days',p:'Nahida and Raiden Shogun – plan your wishes now.',w:'yesterday',u:false},
+ {id:'n7',t:'sync',c:'gold',i:'refresh',h:'Data synced',p:'Imported 24 characters and 36 artifacts from the UID profile.',w:'2 days ago',u:false}];
+
+const ACH_CATS=[
+ ['cuda','Wonders of the World',112,[
+   ['On Top of the World','Climb to the highest point in Mondstadt.',10,1],['Voice from the Deep','Discover the sunken temple in Fontaine.',10,1],['Cartographer','Unlock all Teleport Waypoints in Liyue.',20,1],
+   ['Shadow Thief','Open 50 chests in a single day.',5,0],['Eternal Wanderer','Walk 1,000 km in total.',20,0],['Night Owl','Collect 30 flowers that only grow at night.',5,1],
+   ['Dragon Echo','Find all fragments of the dragon scale.',10,0],['No Map Needed','Discover the hidden island without using markers.',10,0]]],
+ ['wsp','Memories of the Heart',52,[['First Cup of Tea','Complete a Hangout with any character.',5,1],['Old Friends','Reach Friendship level 10 with 10 characters.',20,1],['Letters from Afar','Read all the letters in the Fontaine quest.',10,0],['Shared Meal','Cook the favourite dish of 5 characters.',5,0]]],
+ ['trud','Mortal Travails',37,[['Last Bastion','Survive a wave of enemies without healing.',10,0],['Fall of a Giant','Defeat a weekly boss in under 60 s.',20,1],['Untouchable','Clear a domain without taking damage.',10,0]]],
+ ['zyw','Elemental Specialist',39,[['Steam Power','Trigger 100 Vaporize reactions.',5,1],['Thunderstorm','Trigger 5 Electro-Charged reactions in 2 s.',10,1],['Full Bloom','Create 30 Dendro Cores in one fight.',10,0],['Crystal Wall','Pick up 20 crystals in one fight.',5,0]]],
+ ['otch','Spiral Abyss',24,[['Full Stars','Earn 36 stars in one cycle.',20,0],['Swift as the Wind','Clear Floor 12 in under 6 minutes.',20,0],['Persistent','Complete 10 cycles in a row.',10,1]]],
+ ['kuch','Chef of Teyvat',30,[['Master of the Pan','Cook 100 dishes.',5,1],['Taste of Childhood','Recreate a recipe from a character’s childhood.',5,0]]]];
+const ACH_DONE_BASE={cuda:85,wsp:40,trud:23,zyw:30,otch:18,kuch:26};
+
+const ABYSS=[
+ {f:11,ch:[{e1:['Abyssal Lector x2','Pyro Slime x4'],e2:['Ruin Drake','Ruin Grader'],rec1:['hydro','cryo'],rec2:['electro','dendro'],s:3},
+          {e1:['Fatui Skirmishers x6'],e2:['Primo Geovishap'],rec1:['anemo','pyro'],rec2:['hydro','electro'],s:3},
+          {e1:['Shadowy Husk x3','Hilichurl Rogue'],e2:['Aeonblight Drake'],rec1:['pyro','anemo'],rec2:['cryo','hydro'],s:3}]},
+ {f:12,ch:[{e1:['Wayward Hermetic Spiritspeaker'],e2:['Ruin Serpent'],rec1:['pyro','electro'],rec2:['hydro','anemo'],s:3},
+          {e1:['Tenebrous Mimesis x2'],e2:['Frost Operative','Thunderhelm Lawachurl'],rec1:['dendro','hydro'],rec2:['pyro','cryo'],s:2},
+          {e1:['Experimental Field Generator'],e2:['Secret Source Automaton'],rec1:['pyro','hydro'],rec2:['electro','geo'],s:1}]}];
+const ABYSS_HIST=[33,36,34,36,30,0];
+
+const TEAM_PRESETS=[
+ {n:'Hu Tao Vaporize',m:['hu-tao','xingqiu','yelan','zhongli']},
+ {n:'Nahida Hyperbloom',m:['nahida','furina','kuki','xingqiu']},
+ {n:'National Team',m:['raiden','xiangling','xingqiu','bennett']},
+ {n:'Ayaka Freeze',m:['ayaka','kazuha','furina','layla']},
+ {n:'Neuvillette + Furina',m:['neuvillette','furina','kazuha','zhongli']}];
+const RESON={pyro:['Fervent Flames','+25% ATK for the whole party'],hydro:['Soothing Water','+25% Max HP'],cryo:['Shattering Ice','+15% CRIT Rate against frozen enemies'],
+ electro:['High Voltage','Electro reactions generate energy particles'],geo:['Enduring Rock','+15% shield strength, +15% DMG while shielded'],
+ dendro:['Sprawling Greenery','+50 Elemental Mastery'],anemo:['Impetuous Winds','−5% cooldown, +10% movement speed']};
+const REACT=[
+ [['pyro','hydro'],'Vaporize','×1.5 – ×2 DMG'],[['pyro','cryo'],'Melt','×1.5 – ×2 DMG'],[['electro','hydro'],'Electro-Charged','damage over time'],
+ [['electro','pyro'],'Overloaded','area explosion'],[['electro','cryo'],'Superconduct','−40% Physical RES'],[['dendro','hydro'],'Bloom','Dendro Cores'],
+ [['dendro','electro'],'Quicken','Electro and Dendro boost'],[['dendro','pyro'],'Burning','damage over time'],[['cryo','hydro'],'Frozen','immobilises enemies'],
+ [['anemo','*'],'Swirl','spreads the element'],[['geo','*'],'Crystallize','crystal shield']];
+
+/* ===== Zestaw ikon (liniowe, 24×24, stroke 2) ===== */
+const P={
+home:'<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/>',
+users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
+sword:'<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/>',
+swords:'<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5 18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2"/>',
+list:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+map:'<path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3z"/><path d="M9 3v15M15 6v15"/>',
+star:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+tower:'<path d="M4 22h16M6 22V10L4 8V3h3v2h3V3h4v2h3V3h3v5l-2 2v12"/><path d="M10 22v-5a2 2 0 0 1 4 0v5"/>',
+trophy:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.7V17c0 .6-.5 1-1 1.2C7.9 18.8 7 20.2 7 22M14 14.7V17c0 .6.5 1 1 1.2 1.1.6 2 2 2 3.8"/><path d="M18 2H6v7a6 6 0 0 0 12 0z"/>',
+bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+pip:'<rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+x:'<path d="M18 6 6 18M6 6l12 12"/>',
+check:'<path d="M20 6 9 17l-5-5"/>',
+chev:'<path d="m9 18 6-6-6-6"/>',
+chevl:'<path d="m15 18-6-6 6-6"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+minus:'<path d="M5 12h14"/>',
+lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+unlock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.9-1"/>',
+trash:'<path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+eyeoff:'<path d="M9.9 4.2A10 10 0 0 1 12 4c6.5 0 10 8 10 8a18 18 0 0 1-2.2 3.2M6.6 6.6A17.6 17.6 0 0 0 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.4-1.6M2 2l20 20M14.1 14.1a3 3 0 0 1-4.2-4.2"/>',
+up:'<path d="m18 15-6-6-6 6"/>',
+down:'<path d="m6 9 6 6 6-6"/>',
+clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+compass:'<circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/>',
+book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+filter:'<path d="M22 3H2l8 9.5V19l4 2v-8.5z"/>',
+info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+alert:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',
+sparkles:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/>',
+layout:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
+keyboard:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M8 16h8M10 13h4"/>',
+download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+refresh:'<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5"/>',
+more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+expand:'<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.6 1-1.1a5.5 5.5 0 0 0 0-7.7z"/>',
+shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.3.3 1.6 1.4 2.8 2.5 2.8z"/>',
+zoomin:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/>',
+zoomout:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/>',
+target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/>',
+zap:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+chest:'<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3 13h18M5 9a7 5 0 0 1 14 0M11 13v3h2v-3"/>',
+pin:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+leaf:'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10zM2 21c0-3 1.9-5.4 5.1-6"/>',
+crown:'<path d="m2 5 3 11h14l3-11-6 6-4-7-4 7zM5 20h14"/>',
+help:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+save:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
+undo:'<path d="M3 7v6h6M21 17a9 9 0 0 0-15-6.7L3 13"/>',
+primo:'<path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/>',
+wand:'<path d="m15 4-11 11 5 5 11-11zM18 2v3M21 5h-3M19 11v2M7 3v2"/>',
+grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/>',
+copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+flower:'<circle cx="12" cy="12" r="3"/><path d="M12 9c-1.5-3-1.5-5 0-7 1.5 2 1.5 4 0 7M15 12c3-1.5 5-1.5 7 0-2 1.5-4 1.5-7 0M12 15c1.5 3 1.5 5 0 7-1.5-2-1.5-4 0-7M9 12c-3 1.5-5 1.5-7 0 2-1.5 4-1.5 7 0"/>',
+plume:'<path d="M20.2 3.8a6 6 0 0 0-8.5 0L5 10.5V19h8.5l6.7-6.7a6 6 0 0 0 0-8.5zM16 8 2 22M17.5 15H9"/>',
+sands:'<path d="M6 2h12M6 22h12M7 2v4l5 6-5 6v4M17 2v4l-5 6 5 6v4"/>',
+goblet:'<path d="M7 3h10l-1 6a4 4 0 0 1-8 0zM12 13v6M8 21h8"/>',
+circlet:'<path d="m2 5 3 11h14l3-11-6 6-4-7-4 7zM5 20h14"/>'};
+const ic=(n,c='')=>`<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]||''}</svg>`;
+
+/* Ikony żywiołów – wypełnione glify */
+const EP={
+ pyro:[1,'<path d="M12 2c1 3.5 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.4 2-4.4.2 1.6 1.2 2.6 2.2 2.6C10 8.5 10.5 5 12 2z"/>'],
+ hydro:[1,'<path d="M12 2.5S5 10 5 15a7 7 0 0 0 14 0c0-5-7-12.5-7-12.5zm-3 12.5a3 3 0 0 0 3 3" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>'],
+ anemo:[0,'<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/>'],
+ electro:[1,'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>'],
+ dendro:[1,'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"/><path d="M2 21c0-3 1.9-5.4 5.1-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'],
+ cryo:[0,'<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 3.5l3 2 3-2M9 20.5l3-2 3 2"/>'],
+ geo:[1,'<path d="M12 2 20 9 12 22 4 9z"/><path d="M4 9h16M12 2v20" stroke="rgba(0,0,0,.25)" stroke-width="1.4"/>']};
+const elIco=(el,c='elico')=>{const[f,d]=EP[el];return `<svg class="${c}" style="--c:var(--${el})" viewBox="0 0 24 24" ${f?'fill="currentColor" stroke="none"':'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${d}</svg>`};
+
+const LOGO=`<svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2d48e"/><stop offset="1" stop-color="#b8892f"/></linearGradient></defs><circle cx="20" cy="20" r="18" fill="#141c36" stroke="url(#lg1)" stroke-width="2"/><path d="M20 6l3.2 10.8L34 20l-10.8 3.2L20 34l-3.2-10.8L6 20l10.8-3.2z" fill="url(#lg1)"/><circle cx="20" cy="20" r="3.2" fill="#141c36"/></svg>`;
+
+/* ===== Application views ===== */
+const VIEWS={},ACT={},INP={},CHG={};
+
+/* ---------- small components ---------- */
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const ini=n=>n.split(' ').slice(0,2).map(w=>w[0]).join('');
+const avatar=(c,s=48,off=false)=>`<span class="ava r${c.r}${off?' off':''}" style="--c:var(--${c.el});--s:${s}px" title="${c.name}"><span>${ini(c.name)}</span>${s>=40?`<i class="badge">${elIco(c.el)}</i>`:''}</span>`;
+const stars=r=>`<span class="stars${r==4?' r4':''}" aria-label="${r} stars">${'★'.repeat(r)}</span>`;
+const tagEl=e=>`<span class="tag el" style="--c:var(--${e})">${elIco(e)}${EL[e].n}</span>`;
+const phead=(t,d,a='')=>`<div class="phead"><div><h1 class="h1">${t}</h1>${d?`<p>${d}</p>`:''}</div>${a?`<div class="acts">${a}</div>`:''}</div>`;
+const SAMPLE=`<p class="sample">${ic('info')}Sample data – fictional player account, interactive prototype.</p>`;
+const RC=2*Math.PI*54;
+const ring=(p,big,small,col,tk)=>`<div class="ring" style="--c:${col}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--surf3)" stroke-width="10"/><circle ${tk?'data-tk="rring"':''} cx="60" cy="60" r="54" fill="none" stroke="var(--c)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${RC.toFixed(2)}" stroke-dashoffset="${(RC*(1-p)).toFixed(2)}"/></svg><div class="v"><b>${big}</b><small>${small}</small></div></div>`;
+const sw=(g,k,v,l)=>`<button class="switch" role="switch" aria-checked="${!!v}" aria-label="${l}" data-act="sw" data-g="${g}" data-k="${k}"></button>`;
+const setrow=(t,s,ctl)=>`<div class="setrow"><div class="t"><b>${t}</b><span>${s}</span></div>${ctl}</div>`;
+const segc=(act,cur,opts,attr='')=>`<div class="segc" role="group">${opts.map(([v,l])=>`<button aria-pressed="${cur===v}" data-act="${act}" data-v="${v}" ${attr}>${l}</button>`).join('')}</div>`;
+const statc=(l,v,s='')=>`<section class="card"><div class="faint">${l}</div><div class="big num" style="margin-top:4px">${v}</div>${s?`<div class="faint" style="margin-top:4px">${s}</div>`:''}</section>`;
+const cvTag=cv=>{const g=gradeOf(cv);return `<span class="cv ${g[0]}" title="${g[1]}">${cv.toFixed(1)}</span>`};
+const SKY=(()=>{let r=11;const q=()=>(r=(r*9301+49297)%233280)/233280;return Array.from({length:50},()=>`<circle cx="${(q()*100).toFixed(1)}%" cy="${(q()*100).toFixed(1)}%" r="${(q()*1.3+.3).toFixed(1)}" fill="#fff" opacity="${(q()*.6+.15).toFixed(2)}"/>`).join('')})();
+const sky=()=>`<svg class="sky" aria-hidden="true">${SKY}<circle cx="94%" cy="-20%" r="150" fill="none" stroke="rgba(242,212,142,.22)"/><circle cx="94%" cy="-20%" r="210" fill="none" stroke="rgba(242,212,142,.12)"/><circle cx="94%" cy="-20%" r="270" fill="none" stroke="rgba(242,212,142,.07)"/></svg>`;
+
+/* ---------- time ---------- */
+const T0=new Date();const TODAY=new Date(T0.getFullYear(),T0.getMonth(),T0.getDate());
+const D=n=>new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()+n);
+const fd=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const fdl=d=>d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+function dur(ms,sec){if(ms<=0)return 'now';const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;
+  if(d)return `${d} d ${h} h`;if(sec)return `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`;return h?`${h} h ${m} min`:`${m} min`}
+const nextReset=()=>{const r=new Date();r.setHours(4,0,0,0);if(Date.now()>=r)r.setDate(r.getDate()+1);return r};
+const nextAbyss=()=>{const r=new Date(TODAY);if(TODAY.getDate()>=16)r.setMonth(r.getMonth()+1);r.setDate(16);r.setHours(4);return r};
+const nextTheater=()=>{const r=new Date(TODAY);r.setMonth(r.getMonth()+1);r.setDate(1);r.setHours(4);return r};
+
+/* ---------- calendar (relative to today) ---------- */
+const CAL=[
+ {id:'b1',t:'banner',n:'Furina · Kazuha',s:-6,e:15,c:'hydro',chars:['furina','kazuha'],d:'Character banner, phase 1. When you get a 5★ character, there is a 50% chance it is the featured one.'},
+ {id:'b2',t:'banner',n:'Splendor of Tranquil Waters · Freedom-Sworn',s:-6,e:15,c:'geo',d:'Weapon banner, phase 1. Epitomized Path lets you chart one of the weapons.'},
+ {id:'b3',t:'banner',n:'Nahida · Raiden Shogun',s:15,e:36,c:'dendro',chars:['nahida','raiden'],d:'Character banner, phase 2 (announced).'},
+ {id:'b4',t:'banner',n:'A Thousand Floating Dreams · Engulfing Lightning',s:15,e:36,c:'electro',d:'Weapon banner, phase 2 (announced).'},
+ {id:'e6',t:'event',n:'Battle Pass – winter season',s:-27,e:15,c:'anemo',p:'lvl 38/50',d:'Complete weekly tasks to earn pass rewards.'},
+ {id:'e1',t:'event',n:'Winter Archery Tournament',s:-10,e:1,c:'pyro',p:'4/5 stages',d:'Hit targets against the clock. Rewards: 420 Primogems and talent materials.'},
+ {id:'e2',t:'event',n:'Dragonspine Expedition',s:-3,e:11,c:'cryo',p:'2/7 days',d:'Daily exploration challenges. Main reward: a 4★ weapon.'},
+ {id:'e3',t:'event',n:'Fontaine Culinary Festival',s:3,e:21,c:'hydro',p:'',d:'Cook dishes for festival guests. Rewards: Primogems and recipes.'},
+ {id:'e4',t:'event',n:'Login Campaign',s:5,e:19,c:'geo',p:'',d:'Log in for 7 days to claim 10 Intertwined Fates.'},
+ {id:'e5',t:'event',n:'Elemental Arena',s:18,e:30,c:'electro',p:'',d:'Combat challenge with trial teams.'}
+].map(x=>({...x,sd:new Date(+D(x.s)+10*3600000),ed:new Date(+D(x.e)+18*3600000)}));
+const CALX=Object.fromEntries(CAL.map(x=>[x.id,x]));
+
+/* ---------- build formulas ---------- */
+const artById=Object.fromEntries(ARTS.map(a=>[a.id,a]));
+const isLock=a=>S.lock[a.id]??a.lock;
+const isTrash=a=>!!S.trash[a.id];
+const fitScore=(a,c)=>cvOf(a)+(a.main==='dmg'&&a.del===c.el?40:0)+(a.slot==='circlet'&&(a.main==='cr'||a.main==='cd')?25:0)+(a.slot==='sands'&&(a.main==='atkP'||a.main==='er')?15:0);
+function bestFor(cid){const c=CH[cid],eq={};SLOTS.forEach(([s])=>{eq[s]=ARTS.filter(a=>a.slot===s).sort((x,y)=>fitScore(y,c)-fitScore(x,c))[0].id});return eq}
+const equipOf=cid=>S.equip[cid]||(S.equip[cid]=bestFor(cid));
+function calc(cid,eq,wi){const c=CH[cid];eq=eq||equipOf(cid);const w=WEAP[c.w][wi??(S.weap[cid]??0)]||WEAP[c.w][0];
+  const t={hp:0,atk:0,def:0,hpP:0,atkP:0,defP:0,er:0,em:0,cr:0,cd:0,heal:0,dmg:0};t[w[3]]+=w[4];const sets={};let cv=0;
+  SLOTS.forEach(([s])=>{const a=artById[eq[s]];if(!a)return;sets[a.set]=(sets[a.set]||0)+1;
+    if(a.main==='dmg'){if(a.del===c.el)t.dmg+=MAINV.dmg}else t[a.main]+=MAINV[a.main];
+    a.subs.forEach(([k,v])=>t[k]+=v);cv+=cvOf(a)});
+  const two={cw:'pyro',vv:'anemo',dm:'dendro',bs:'cryo',hod:'hydro',tf:'electro'};
+  Object.entries(sets).forEach(([k,n])=>{if(n<2)return;if(two[k]===c.el)t.dmg+=15;if(k==='esf')t.er+=20;if(k==='gd')t.em+=80});
+  const base=c.atk+w[2];
+  return{sets,w,cv,rows:[['HP',c.hp*(1+t.hpP/100)+t.hp,0],['ATK',base*(1+t.atkP/100)+t.atk,0],['DEF',c.def*(1+t.defP/100)+t.def,0],['Elemental Mastery',t.em,0],
+    ['CRIT Rate',5+t.cr,1],['CRIT DMG',50+t.cd,1],['Energy Recharge',100+t.er,1],[EL[c.el].n+' DMG Bonus',t.dmg,1],['Healing Bonus',t.heal,1]]}}
+function rec(c){const se={pyro:'cw',hydro:'hod',anemo:'vv',electro:'tf',dendro:'dm',cryo:'bs',geo:'no'};const dmg=['dps','sub'].includes(c.role);
+  return{sets:c.role==='dps'?[se[c.el],'mh','gt']:c.role==='sub'?['gt','esf',se[c.el]]:c.el==='anemo'?['vv','no','gd']:['no','esf','gt'],
+   sands:c.role==='dps'?'ATK% or HP%':c.role==='sub'?'ATK% or Energy Recharge':c.el==='anemo'?'Elemental Mastery':'Energy Recharge or HP%',
+   gob:dmg?EL[c.el].n+' DMG Bonus':c.el==='anemo'?'Elemental Mastery':'HP%',
+   circ:dmg?'CRIT Rate or CRIT DMG':c.role==='heal'?'Healing Bonus':c.el==='anemo'?'Elemental Mastery':'HP%',
+   subs:dmg?['CRIT Rate','CRIT DMG','ATK%','Energy Recharge']:c.el==='anemo'?['Elemental Mastery','Energy Recharge','CRIT Rate']:['Energy Recharge','HP%','CRIT Rate']}}
+
+/* ======================= W01 · ONBOARDING ======================= */
+const SRV={6:'America',7:'Europe',8:'Asia',9:'TW, HK, MO'};
+function uidCheck(u){if(!u)return['','Enter your 9-digit UID.'];if(/\D/.test(u))return['err','UID can contain digits only.'];
+  if(!SRV[u[0]])return['err','UID should start with 6, 7, 8 or 9.'];if(u.length<9)return['',`Entered ${u.length} of 9 digits.`];return['ok','Server: '+SRV[u[0]]]}
+const WNAME={resin:'Original Resin',daily:'Daily commissions',exp:'Expeditions',farm:'Farm today',banners:'Active banners',events:'Events',pity:'Pity counter',realm:'Reminders'};
+VIEWS.start=()=>{const o=UI.ob;let b='';
+  const steps=`<div class="steps" role="progressbar" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${o.step}" aria-label="Step ${o.step} of 3">${[1,2,3].map(i=>`<i class="${i<=o.step?'on':''}"></i>`).join('')}</div>`;
+  if(o.step===1)b=`<div class="row" style="gap:14px;margin-bottom:16px">${LOGO.replace('class="logo"','class="logo" style="width:56px;height:56px"')}<div><div class="faint">Step 1 of 3 · Welcome</div><h1 class="h1">Traveler's Codex</h1></div></div>
+   <p class="muted" style="margin:0">Your travel companion across Teyvat. Keep the app on a second monitor and have everything at hand without leaving the game.</p>
+   <div class="feat">${[['moon','Resin counter and reminders'],['users','Characters, builds and artifacts'],['map','Map with exploration progress'],['star','Wish and pity tracker'],['list','Material planner'],['pip','Always-on-top mini mode']].map(([i,t])=>`<div>${ic(i)}<span>${t}</span></div>`).join('')}</div>
+   <div class="row wrapr"><button class="btn pri lg" data-act="ob" data-s="2" autofocus>Get started${ic('chev')}</button><button class="btn ghost lg" data-act="obdone" data-skip="1">Skip, use sample data</button></div>
+   <p class="faint" style="margin:18px 0 0">Unofficial fan-made app. Not affiliated with HoYoverse.</p>`;
+  if(o.step===2){const[st,msg]=uidCheck(o.uid);const ok=st==='ok';
+   b=`<div class="faint">Step 2 of 3 · Player profile</div><h1 class="h1" style="margin:4px 0 8px">Connect your player profile</h1>
+   <p class="muted" style="margin:0 0 20px">Enter your UID – you will find it in the bottom-right corner of the game screen. We will fetch your public profile showcase: characters, their levels and equipment.</p>
+   <div class="field"><label for="obuid">Player UID</label><input class="inp ${st==='err'?'err':''}" id="obuid" data-inp="obuid" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="e.g. 712345678" value="${esc(o.uid)}" aria-describedby="obh" ${o.st!=='idle'?'disabled':''}><span class="hint ${st}" id="obh" aria-live="polite">${msg}</span></div>
+   ${o.st==='load'?`<div class="card row" style="margin-top:16px;background:var(--surf2)"><span class="spin"></span><span>Connecting to profile…</span></div>`:''}
+   ${o.st==='found'?`<div class="card row" style="margin-top:16px;background:var(--surf2)"><span class="ava r5" style="--s:48px;--c:var(--gold)"><span>P</span></span><div style="flex:1"><b>Traveler</b><div class="faint">Adventure Rank 60 · ${SRV[o.uid[0]]} · 24 characters in showcase</div></div><span class="tag ok">${ic('check')}Connected</span></div>`:''}
+   <div class="card row" style="margin-top:16px;background:none;border-style:dashed">${ic('shield').replace('<svg','<svg style="width:22px;height:22px;color:var(--gold);flex:none"')}<span class="faint">We never ask for your password. The app only uses data you share publicly in the game.</span></div>
+   <div class="row wrapr" style="margin-top:22px"><button class="btn ghost" data-act="ob" data-s="1">${ic('chevl')}Back</button><span class="sp"></span>
+   ${o.st==='found'?`<button class="btn pri lg" data-act="ob" data-s="3" autofocus>Next${ic('chev')}</button>`:`<button class="btn pri lg" data-act="obconnect" ${ok&&o.st==='idle'?'':'disabled'}>Connect profile</button>`}</div>`}
+  if(o.step===3)b=`<div class="faint">Step 3 of 3 · Personalise</div><h1 class="h1" style="margin:4px 0 8px">How will you use the app?</h1>
+   <p class="muted" style="margin:0 0 18px">Choose a window layout. You can change it later in Settings.</p>
+   <div class="optc" role="radiogroup" aria-label="Layout">${[['full','Full screen','second monitor',['s','','','']],['half','Half screen','next to the game',['s','']],['mini','Mini mode','small window',['']]].map(([v,t,s,pv])=>`<button class="opt" role="radio" aria-pressed="${o.layout===v}" aria-checked="${o.layout===v}" data-act="oblay" data-v="${v}"><span class="pv">${pv.map(x=>`<i class="${x}"></i>`).join('')}</span><b>${t}</b><span class="faint">${s}</span></button>`).join('')}</div>
+   <div class="field" style="margin-top:20px"><label>Dashboard widgets</label><div class="chips">${Object.entries(WNAME).map(([k,v])=>`<button class="chip" aria-pressed="${o.w.includes(k)}" data-act="obw" data-k="${k}">${o.w.includes(k)?ic('check'):''}${v}</button>`).join('')}</div></div>
+   ${setrow('System notifications','Full resin, expeditions, events ending',sw('ob','notif',o.notif,'System notifications'))}
+   <div class="row wrapr" style="margin-top:18px"><button class="btn ghost" data-act="ob" data-s="2">${ic('chevl')}Back</button><span class="sp"></span><button class="btn pri lg" data-act="obdone" autofocus>Finish and open the dashboard</button></div>`;
+  return `${sky()}<div class="obcard">${steps}${b}</div>`};
+
+/* ======================= W02 · DASHBOARD ======================= */
+const DAILY=['Tastes of Liyue – deliver a dish to the chef','Clear the hilichurl camp by the lake','Help a merchant at the Fontaine port','Solve the elemental puzzle in the ruins'];
+const WSIZE={farm:'wide',events:''};
+const W={
+ resin:()=>{const c=resinNow();return['moon','',`<div class="resin">${ring(c/RMAX,`<span data-tk="resin">${c}</span>`,'of 200','var(--hydro)',1)}<div class="col" style="flex:1">
+   <div><div class="faint">Full in</div><div class="big num" data-tk="rfull">—</div><div class="faint">at approx. <span data-tk="rat"></span></div></div>
+   <dl class="kv"><dt>Next point in</dt><dd data-tk="rnext"></dd><dt>Condensed Resin</dt><dd>${S.cond} / 5</dd></dl>
+   <div class="row wrapr"><button class="btn sm" data-act="ruse" data-n="20" title="Talent domain or ley line">−20</button><button class="btn sm" data-act="ruse" data-n="40" title="World boss">−40</button><button class="btn sm ghost" data-act="redit">Adjust</button></div></div></div>`]},
+ daily:()=>{const n=S.dailies.filter(Boolean).length;return['check',`<span class="tag ${n===4?'ok':''}">${n}/4</span>`,
+   `<div class="list">${DAILY.map((t,i)=>`<div class="li"><button class="check" role="checkbox" aria-checked="${S.dailies[i]}" data-act="daily" data-i="${i}" aria-label="${t}">${ic('check')}</button><span style="flex:1;font-size:14px;${S.dailies[i]?'color:var(--ink3);text-decoration:line-through':''}">${t}</span></div>`).join('')}</div>
+   <button class="btn ${n===4&&!S.claimed?'pri':''}" style="width:100%;margin-top:12px" data-act="claim" ${n<4||S.claimed?'disabled':''}>${S.claimed?ic('check')+'Reward claimed':'Claim daily reward'}</button>`]},
+ exp:()=>{const n=Date.now(),done=S.exp.filter(e=>e.end<=n).length;return['compass',`<span class="tag ${done?'ok':''}">${done} ready</span>`,
+   S.exp.map(e=>{const c=CH[e.c],left=e.end-n,p=Math.max(4,Math.min(100,100-left/72000000*100));return `<div class="exp">${avatar(c,36)}<div style="flex:1"><div class="row" style="font-size:13px"><b>${c.name}</b><span class="sp"></span>${left<=0?'<span class="tag ok">Ready</span>':`<span class="faint num" data-cd="${e.end}"></span>`}</div><div class="bar" style="margin-top:6px"><i style="width:${left<=0?100:p}%;${left<=0?'background:var(--ok)':''}"></i></div></div></div>`}).join('')
+   +(done?`<button class="btn sm" style="width:100%;margin-top:10px" data-act="expclaim">Claim and resend (20 h)</button>`:'')]},
+ farm:()=>{const dow=new Date().getDay();const bk=Object.entries(BOOKS).filter(([k,[n,d]])=>dow===0||d.includes(dow));
+   return['book',`<span class="faint">${cap(DAYS[dow])}${dow===0?' – all domains open':''}</span>`,`<div class="grid g2">${bk.map(([k,[n]])=>{const cs=CHARS.filter(c=>c.book===k&&OWN[c.id]);
+     return `<div class="farm"><span class="mat" style="--mc:${MATCOL.book}">${ic('book')}</span><div style="flex:1"><b style="font-size:14px">Teachings of ${n}</b><div class="faint">${BOOKREG[k]} · talent domain</div></div><div class="avastack">${cs.slice(0,4).map(c=>avatar(c,30)).join('')||'<span class="faint">no characters</span>'}</div></div>`}).join('')}</div>`]},
+ banners:()=>['star','<a class="btn ghost sm" href="#kalendarz">Calendar</a>',CAL.filter(x=>x.t==='banner'&&x.s<=0&&x.e>=0).map(b=>`<div class="banner" style="--c:var(--${b.c});margin-bottom:10px"><div class="row">${b.chars?b.chars.map(id=>avatar(CH[id],40)).join(''):`<span class="ava r5" style="--s:40px;--c:var(--geo)"><span>${ic('sword').replace('<svg','<svg style="width:18px;height:18px"')}</span></span>`}<div style="flex:1"><b style="font-size:14px">${b.n}</b><div class="faint">Ends in <span data-cd="${+b.ed}"></span></div></div></div></div>`).join('')+`<div class="faint">You have <b style="color:var(--ink)">74</b> wishes · character pity ${PITY.char.now}/90</div>`],
+ events:()=>['flag','',`<div class="list">${CAL.filter(x=>x.t==='event'&&x.s<=0&&x.e>=0).sort((a,b)=>a.ed-b.ed).map(x=>{const p=(Date.now()-x.sd)/(x.ed-x.sd)*100;
+   return `<button class="li" style="border-left:0;border-right:0;border-top:0;background:none;text-align:left;width:100%;cursor:pointer" data-act="calx" data-id="${x.id}"><span style="width:10px;height:10px;border-radius:50%;background:var(--${x.c});flex:none"></span><div style="flex:1"><b style="font-size:14px">${x.n}</b><div class="bar" style="margin-top:6px;height:5px"><i style="width:${p}%;background:var(--${x.c})"></i></div></div><div style="text-align:right"><div class="faint num" data-cd="${+x.ed}"></div>${x.p?`<span class="faint">${x.p}</span>`:''}</div></button>`}).join('')}</div>`],
+ pity:()=>['star','<a class="btn ghost sm" href="#wisze">Details</a>',`<div class="grid g2"><div><div class="faint">Character</div><div class="big">${PITY.char.now}<span class="faint"> / 90</span></div></div><div><div class="faint">Weapon</div><div class="big">${PITY.weap.now}<span class="faint"> / 80</span></div></div></div>
+   <div class="pbar" style="margin:16px 0 8px"><i style="width:${PITY.char.now/90*100}%"></i><span class="soft" style="left:${74/90*100}%"></span></div><div class="faint">Next 5★ character: 50/50 · ${74-PITY.char.now} wishes to soft pity</div>`],
+ realm:()=>['bell','',`<div class="list">${[['zap','Parametric Transformer','Ready to use','ok','Ready'],['home','Realm Currency','1,840 / 2,400 · full in 9 h','',''],['swords','Weekly bosses','Resin discount: 1 of 3 used','',''],['tower','Spiral Abyss',`Resets in <span data-cd="${+nextAbyss()}"></span>`,'warn','30/36★']].map(([i,t,s,k,tg])=>`<div class="li"><span class="tico" style="--c:var(--gold);width:36px;height:36px">${ic(i)}</span><div style="flex:1"><b style="font-size:14px">${t}</b><div class="faint">${s}</div></div>${tg?`<span class="tag ${k}">${tg}</span>`:''}</div>`).join('')}</div>`]};
+function widget(id){const hid=S.hidden.includes(id),i=S.widgets.indexOf(id);const[icn,link,body]=W[id]();
+  const tools=UI.edit?`<div class="wtools"><button class="ibtn" data-act="wmove" data-id="${id}" data-d="-1" aria-label="Move ${WNAME[id]} up" ${i===0?'disabled':''}>${ic('up')}</button><button class="ibtn" data-act="wmove" data-id="${id}" data-d="1" aria-label="Move ${WNAME[id]} down" ${i===S.widgets.length-1?'disabled':''}>${ic('down')}</button><button class="ibtn" data-act="whide" data-id="${id}" aria-label="${hid?'Show':'Hide'} ${WNAME[id]}">${ic(hid?'eyeoff':'eye')}</button></div>`:link;
+  return `<section class="card w ${WSIZE[id]||''} ${UI.edit?'editing':''} ${hid?'hidden':''}" aria-label="${WNAME[id]}"><div class="chead"><h2 class="h3">${ic(icn)}${WNAME[id]}</h2><div class="r">${tools}</div></div>${body}</section>`}
+VIEWS.panel=()=>{const h=new Date().getHours(),greet=h<5||h>=18?'Good evening':h<12?'Good morning':'Good afternoon';
+  const list=S.widgets.filter(w=>UI.edit||!S.hidden.includes(w));
+  return `<section class="hero">${sky()}<div class="in"><div><div class="muted" style="color:#c3cbe0">${cap(fdl(new Date()))} · daily reset in <span data-cd="${+nextReset()}"></span></div><h1 class="h1" style="margin-top:6px">${greet}, Traveler</h1></div>
+   <div class="stats">${[['24/29','characters'],['7,840','Primogems'],['30★','Spiral Abyss'],['60','Adventure Rank']].map(([a,b])=>`<div class="stat"><b>${a}</b><span>${b}</span></div>`).join('')}</div></div></section>
+   <div class="row wrapr" style="margin-bottom:14px"><h2 class="h2">Your dashboard</h2><span class="sp"></span>${UI.edit?`<span class="faint">Reorder or hide widgets</span><button class="btn pri sm" data-act="edit">${ic('check')}Done</button>`:`<button class="btn sm" data-act="edit">${ic('layout')}Customise dashboard</button>`}</div>
+   <div class="dash">${list.length?list.map(widget).join(''):`<div class="card empty w full">${ic('layout')}<div><b>All widgets are hidden</b></div><button class="btn sm" style="margin-top:10px" data-act="edit">Customise dashboard</button></div>`}</div>${SAMPLE}`};
+
+/* ======================= W03 · CHARACTER LIST ======================= */
+const ccard=c=>{const o=OWN[c.id];return `<a class="ccard ${o?'':'off'}" style="--c:var(--${c.el})" href="#postac-${c.id}"><div class="row">${avatar(c,52,!o)}<div><div class="nm">${c.name}</div>${stars(c.r)}</div></div><div class="meta"><span>${WT[c.w]}</span><span>${o?`Lv. ${o[0]} · C${o[1]}`:'Not owned'}</span></div><div><span class="tag">${ROLE[c.role]}</span></div></a>`};
+VIEWS.postacie=()=>{const f=UI.cf;const l=CHARS.filter(c=>(!f.q||norm(c.name).includes(norm(f.q)))&&(!f.el.length||f.el.includes(c.el))&&(!f.w||c.w===f.w)&&(!f.r||c.r==f.r)&&(!f.own||OWN[c.id]));
+  const so={name:(a,b)=>a.name.localeCompare(b.name,'en'),lvl:(a,b)=>((OWN[b.id]||[0])[0]-(OWN[a.id]||[0])[0])||a.name.localeCompare(b.name),r:(a,b)=>b.r-a.r||a.name.localeCompare(b.name),el:(a,b)=>ELS.indexOf(a.el)-ELS.indexOf(b.el)};l.sort(so[f.sort]);
+  const any=f.q||f.el.length||f.w||f.r||f.own;
+  return phead('Characters',`You own ${Object.keys(OWN).length} of ${CHARS.length} characters. Select a card to see stats, talents and the recommended build.`,`<button class="btn" data-act="sync">${ic('refresh')}Sync with game</button>`)+
+  `<div class="filters"><input class="inp" id="cfq" data-inp="cfq" type="search" placeholder="Search characters…" value="${esc(f.q)}" aria-label="Search characters"><div class="chips" role="group" aria-label="Element filter">${ELS.map(e=>`<button class="chip el" style="--c:var(--${e})" aria-pressed="${f.el.includes(e)}" data-act="cfel" data-e="${e}">${elIco(e)}${EL[e].n}</button>`).join('')}</div></div>
+  <div class="filters"><select class="sel" id="cfw" data-chg="cfw" aria-label="Weapon type"><option value="">Any weapon</option>${Object.entries(WT).map(([k,v])=>`<option value="${k}" ${f.w===k?'selected':''}>${v}</option>`).join('')}</select>
+  <select class="sel" id="cfr" data-chg="cfr" aria-label="Rarity"><option value="">Any rarity</option><option value="5" ${f.r=='5'?'selected':''}>5 stars</option><option value="4" ${f.r=='4'?'selected':''}>4 stars</option></select>
+  <select class="sel" id="cfs" data-chg="cfs" aria-label="Sort">${[['name','Sort: name'],['lvl','Sort: level'],['r','Sort: rarity'],['el','Sort: element']].map(([k,v])=>`<option value="${k}" ${f.sort===k?'selected':''}>${v}</option>`).join('')}</select>
+  <button class="chip" aria-pressed="${f.own}" data-act="cfown">${f.own?ic('check'):''}Owned only</button>${any?`<button class="btn ghost sm" data-act="cfclear">${ic('x')}Clear filters</button>`:''}<span class="faint" style="margin-left:auto" aria-live="polite">${l.length} ${l.length===1?'character':'characters'}</span></div>
+  ${l.length?`<div class="cgrid">${l.map(ccard).join('')}</div>`:`<div class="card empty">${ic('search')}<div><b>No characters match the filters</b></div><button class="btn sm" style="margin-top:12px" data-act="cfclear">Clear filters</button></div>`}${SAMPLE}`};
+
+/* ======================= W04 · CHARACTER DETAILS ======================= */
+const TCOST=[[12500,3],[17500,2],[25000,4],[30000,6],[37500,9],[120000,4],[260000,6],[450000,12],[700000,16]];
+const TAL=[['Normal Attack','sword','A string of up to six strikes plus a charged attack.'],['Elemental Skill','sparkles','A short skill with a cooldown of a few seconds.'],['Elemental Burst','zap','A powerful technique that consumes stored energy.']];
+const CONS=['Increases the number of skill charges.','+3 to Elemental Skill level.','CRIT hits grant the party a bonus.','Elemental Burst restores energy.','+3 to Elemental Burst level.','Greatly strengthens the Elemental Burst.'];
+const CT={
+ prz:(c,o)=>{const k=o?calc(c.id):null,b=BOOKS[c.book];
+  return `<div class="grid g3"><section class="card"><div class="chead"><h2 class="h3">${ic('target')}Stats</h2>${o?'<span class="r faint">with current build</span>':''}</div>${o?`<dl class="kv">${k.rows.map(([n,v,p])=>`<dt>${n}</dt><dd>${p?v.toFixed(1)+'%':nf(v)}</dd>`).join('')}</dl>`:`<dl class="kv"><dt>Base HP</dt><dd>${nf(c.hp)}</dd><dt>Base ATK</dt><dd>${c.atk}</dd><dt>Base DEF</dt><dd>${c.def}</dd></dl>`}</section>
+  <section class="card"><div class="chead"><h2 class="h3">${ic('info')}Information</h2></div><dl class="kv"><dt>Element</dt><dd>${EL[c.el].n}</dd><dt>Weapon</dt><dd>${WT[c.w]}</dd><dt>Region</dt><dd>${c.region}</dd><dt>Team role</dt><dd>${ROLE[c.role]}</dd><dt>Talent books</dt><dd>${b[0]}</dd><dt>Domain open</dt><dd>${b[1].map(d=>DAYS[d].slice(0,3)).join(', ')}, Sun</dd></dl></section>
+  <section class="card"><div class="chead"><h2 class="h3">${ic('sword')}Current equipment</h2></div>${o?(()=>{const w=k.w;const st=Object.entries(k.sets).filter(([s,n])=>n>=2);return `<div class="row" style="margin-bottom:12px"><span class="aico" style="width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--surf3);color:var(--gold)">${ic('sword')}</span><div><b style="font-size:14px">${w[0]}</b><div>${stars(w[1])}</div></div></div><div class="col" style="gap:6px">${st.map(([s,n])=>`<div class="row"><span class="tag gold">${n>=4?4:2}-piece</span><span style="font-size:14px">${SETS[s][0]}</span></div>`).join('')||'<span class="faint">No active sets</span>'}</div><div class="divider"></div><div class="row"><span class="faint">Crit Value</span><span class="sp"></span><b>${k.cv.toFixed(1)}</b></div><button class="btn sm" style="margin-top:12px;width:100%" data-act="tobuild" data-id="${c.id}">Open in build editor</button>`})():'<p class="muted" style="margin:0">Get this character to save their build and track progress.</p>'}</section></div>`},
+ tal:(c,o)=>{const cur=o?o[2]:[1,1,1];const tg=UI.tg[c.id]||[...cur];let mora=0,bk=0;tg.forEach((t,i)=>{for(let l=cur[i];l<t;l++){mora+=TCOST[l-1][0];bk+=TCOST[l-1][1]}});
+  return `<div class="col">${TAL.map(([n,i,d],x)=>`<div class="talent" style="--c:var(--${c.el})"><span class="tico">${ic(i)}</span><div style="flex:1"><b>${n}</b><div class="faint">${d}</div></div><div class="lv"><span class="faint">Current</span><b>${cur[x]}</b><span class="faint" style="margin-left:8px">Target</span><button class="ibtn" style="width:32px;height:32px" data-act="tstep" data-id="${c.id}" data-i="${x}" data-d="-1" aria-label="Decrease target" ${tg[x]<=cur[x]?'disabled':''}>${ic('minus')}</button><b>${tg[x]}</b><button class="ibtn" style="width:32px;height:32px" data-act="tstep" data-id="${c.id}" data-i="${x}" data-d="1" aria-label="Increase target" ${tg[x]>=10?'disabled':''}>${ic('plus')}</button></div></div>`).join('')}
+  <div class="card row wrapr" style="background:var(--surf2)"><div style="flex:1"><b>Upgrade cost to target</b><div class="faint">${nf(mora)} Mora · ${bk} “${BOOKS[c.book][0]}” books · ${Math.ceil(bk/3)} boss materials</div></div><button class="btn pri" data-act="tgoal" data-id="${c.id}" ${mora&&o?'':'disabled'}>${ic('plus')}Add to planner</button></div></div>`},
+ kon:(c,o)=>`<div class="cons" style="--c:var(--${c.el})">${CONS.map((d,i)=>`<div class="con ${o&&o[1]>i?'on':''}"><div class="o">C${i+1}</div><p>${d}</p></div>`).join('')}</div><p class="faint">Unlocked ${o?o[1]:0} of 6 constellations. Descriptions shortened for the prototype.</p>`,
+ bld:(c)=>{const r=rec(c),ws=WEAP[c.w];
+  return `<div class="grid g2"><section class="card"><div class="chead"><h2 class="h3">${ic('sword')}Recommended weapons</h2></div><div class="list">${ws.map((w,i)=>`<div class="li"><b style="width:24px;color:var(--ink3)">${i+1}.</b><div style="flex:1"><b style="font-size:14px">${w[0]}</b><div>${stars(w[1])} <span class="faint">${stName(w[3])} +${fmtSt(w[3],w[4])}</span></div></div><div style="width:110px"><div class="bar"><i style="width:${100-i*8}%"></i></div><div class="faint" style="text-align:right">${100-i*8}%</div></div></div>`).join('')}</div></section>
+  <section class="card"><div class="chead"><h2 class="h3">${ic('flower')}Artifact sets</h2></div><div class="list">${r.sets.map((s,i)=>`<div class="li" style="align-items:flex-start"><b style="width:24px;color:var(--ink3)">${i+1}.</b><div><b style="font-size:14px">${SETS[s][0]}</b><div class="faint">${SETS[s][1]}</div></div></div>`).join('')}</div></section>
+  <section class="card"><div class="chead"><h2 class="h3">${ic('target')}Main stats</h2></div><dl class="kv"><dt>${ic('sands').replace('<svg','<svg style="width:16px;height:16px;vertical-align:-3px;margin-right:6px"')}Sands</dt><dd>${r.sands}</dd><dt>${ic('goblet').replace('<svg','<svg style="width:16px;height:16px;vertical-align:-3px;margin-right:6px"')}Goblet</dt><dd>${r.gob}</dd><dt>${ic('circlet').replace('<svg','<svg style="width:16px;height:16px;vertical-align:-3px;margin-right:6px"')}Circlet</dt><dd>${r.circ}</dd></dl></section>
+  <section class="card"><div class="chead"><h2 class="h3">${ic('list')}Substat priority</h2></div><div class="chips">${r.subs.map((s,i)=>`<span class="chip">${i+1}. ${s}</span>`).join('')}</div>${OWN[c.id]?`<button class="btn" style="margin-top:16px" data-act="tobuild" data-id="${c.id}">${ic('wand')}Apply in build editor</button>`:''}</section></div>`},
+ mat:(c)=>{const b=BOOKS[c.book];const m=[['gem',`${EL[c.el].n} gemstones (all sizes)`,'46','World boss'],['spec',`${c.region} local specialty`,'168','Gathering on the map'],['enemy','Enemy drops','108','Defeating enemies'],['book',`Teachings of ${b[0]}`,'114',`Domain: ${b[1].map(d=>DAYS[d].slice(0,3)).join(', ')}, Sun`],['wboss','Weekly boss material','18','Weekly boss'],['crown','Crown of Insight','3','Events and reputation'],['mora','Mora','7,092,500','Ley lines']];
+  return `<section class="card">${m.map(([t,n,q,s])=>`<div class="mrow"><span class="mat" style="--mc:${MATCOL[t]}">${ic(MICO[t])}</span><div><b style="font-size:14px">${n}</b><div class="faint">${s}</div></div><span></span><div class="q">${q}</div></div>`).join('')}<p class="faint" style="margin:12px 0 0">Total amounts to max character level and all talents.</p></section>`}};
+const MICO={mora:'target',book:'book',boss:'shield',gem:'primo',spec:'leaf',enemy:'swords',crown:'crown',wboss:'tower'};
+VIEWS.postac=id=>{const c=CH[id],o=OWN[id],t=UI.ctab,i=CHARS.indexOf(c),pv=CHARS[(i-1+CHARS.length)%CHARS.length],nx=CHARS[(i+1)%CHARS.length];
+  const tabs=[['prz','Overview'],['tal','Talents'],['kon','Constellations'],['bld','Recommended build'],['mat','Materials']];
+  return `<section class="chero" style="--c:var(--${c.el})">${elIco(c.el,'glyph')}<div class="in">${avatar(c,96,!o)}<div><div class="row wrapr">${stars(c.r)}${tagEl(c.el)}<span class="tag">${WT[c.w]}</span><span class="tag">${ROLE[c.role]}</span></div><h1 class="h1" style="margin:8px 0 4px">${c.name}</h1><div class="muted">${o?`Level ${o[0]}/90 · Constellation ${o[1]} · Friendship ${o[3]}`:'You do not own this character'} · ${c.region}</div></div>
+   <div class="acts">${o?`<button class="btn pri" data-act="tobuild" data-id="${id}">${ic('sword')}Edit build</button><button class="btn" data-act="addgoal" data-id="${id}">${ic('plus')}Planner goal</button><button class="btn" data-act="toteam" data-id="${id}">${ic('swords')}Add to team</button>`:`<a class="btn" href="#wisze">${ic('star')}Check banners</a>`}</div></div></section>
+  <div class="tabs" role="tablist">${tabs.map(([k,v])=>`<button role="tab" aria-selected="${t===k}" data-act="ctab" data-t="${k}">${v}</button>`).join('')}</div>${CT[t](c,o)}
+  <div class="row" style="margin-top:22px"><a class="btn ghost" href="#postac-${pv.id}">${ic('chevl')}${pv.name}</a><span class="sp"></span><a class="btn ghost" href="#postac-${nx.id}">${nx.name}${ic('chev')}</a></div>${SAMPLE}`};
+
+/* ======================= W05 · BUILD EDITOR ======================= */
+const slotCard=(s,n,a)=>`<button class="slot" data-act="slot" data-s="${s}" aria-label="${n}: change artifact"><div class="sh">${ic(s)}${n}</div>${a?`<div class="ms">${stName(a.main,a.del)} ${fmtSt(a.main,MAINV[a.main])}</div><div class="faint" style="font-size:12px;line-height:1.3">${SETS[a.set][0]}</div><ul>${a.subs.map(([k,v])=>`<li class="${k==='cr'||k==='cd'?'hi':''}"><span>${stName(k)}</span><span>+${fmtSt(k,v)}</span></li>`).join('')}</ul><div style="margin-top:auto">${cvTag(cvOf(a))}</div>`:'<div class="faint">Empty slot</div>'}</button>`;
+VIEWS.kreator=()=>{const own=CHARS.filter(c=>OWN[c.id]);const id=OWN[S.buildChar]?S.buildChar:'hu-tao',c=CH[id],eq=equipOf(id),k=calc(id),sv=S.saved[id],sk=sv?calc(id,sv.eq,sv.w):null,wl=WEAP[c.w],wi=S.weap[id]??0,w=wl[wi];
+  const sets=Object.entries(k.sets).filter(([s,n])=>n>=2);
+  return phead('Build editor','Choose a weapon and artifacts – stats recalculate instantly. Save the build to compare later changes against it.',`<button class="btn" data-act="bauto">${ic('wand')}Auto-select</button><button class="btn pri" data-act="bsave">${ic('save')}Save build</button>`)+
+  `<div class="split"><div class="col" style="gap:16px">
+  <section class="card"><div class="row wrapr" style="gap:16px">${avatar(c,64)}<div class="field" style="flex:1 1 180px"><label for="bchar">Character</label><select class="sel" id="bchar" data-chg="bchar">${own.map(x=>`<option value="${x.id}" ${x.id===id?'selected':''}>${x.name}</option>`).join('')}</select></div>
+  <div class="field" style="flex:1 1 240px"><label for="bweap">Weapon · ${WT[c.w].toLowerCase()}</label><select class="sel" id="bweap" data-chg="bweap">${wl.map((x,i)=>`<option value="${i}" ${i==wi?'selected':''}>${x[0]} (${x[1]}★)</option>`).join('')}</select></div></div>
+  <div class="row wrapr" style="margin-top:12px"><span class="tag gold">Weapon ATK ${w[2]}</span><span class="tag">${stName(w[3])} +${fmtSt(w[3],w[4])}</span><a class="btn ghost sm" href="#postac-${id}" style="margin-left:auto">Character profile ${ic('chev')}</a></div></section>
+  <section class="card"><div class="chead"><h2 class="h3">${ic('flower')}Artifacts</h2><span class="r faint">Click a slot to change it</span></div><div class="slots">${SLOTS.map(([s,n])=>slotCard(s,n,artById[eq[s]])).join('')}</div></section>
+  <section class="card"><div class="chead"><h2 class="h3">${ic('sparkles')}Active set bonuses</h2></div>${sets.length?sets.map(([s,n])=>`<div class="li" style="align-items:flex-start"><span class="tag gold">${n>=4?'4':'2'}-piece</span><div><b style="font-size:14px">${SETS[s][0]}</b><div class="faint">${SETS[s][1]}</div></div></div>`).join(''):'<p class="muted" style="margin:0">No active bonuses. Equip at least 2 artifacts from the same set.</p>'}</section></div>
+  <aside class="col" style="gap:16px"><section class="card"><div class="chead"><h2 class="h3">${ic('target')}Final stats</h2><span class="r">${sv?'<span class="tag">change vs saved</span>':'<span class="faint">not saved</span>'}</span></div>
+  <table class="statt"><tbody>${k.rows.map(([n,v,p],i)=>{const d=sk?v-sk.rows[i][1]:0;const ch=sk&&Math.abs(d)>.05;return `<tr><td>${n}</td><td>${p?v.toFixed(1)+'%':nf(v)}</td><td class="${ch?(d>0?'up':'down'):'faint'}">${ch?(d>0?'+':'−')+(p?Math.abs(d).toFixed(1)+'%':nf(Math.abs(d))):'—'}</td></tr>`}).join('')}</tbody></table></section>
+  <section class="card"><div class="row"><div><div class="faint">Crit Value of the set (CV)</div><div class="big">${k.cv.toFixed(1)}</div></div><span class="sp"></span>${(()=>{const g=gradeOf(k.cv/5);return `<span class="cv ${g[0]}">${g[1]}</span>`})()}</div><div class="divider"></div><p class="faint" style="margin:0">CV = 2 × CRIT Rate + CRIT DMG from substats. A score above 180 for the whole set is very good.</p>${sv?`<button class="btn sm ghost" style="margin-top:10px" data-act="brestore">${ic('undo')}Restore saved build</button>`:''}</section></aside></div>${SAMPLE}`};
+
+/* ======================= W06 · ARTIFACTS ======================= */
+const equippedOn=a=>Object.entries(S.equip).filter(([cid,eq])=>Object.values(eq).includes(a.id)).map(([cid])=>CH[cid]);
+const acard=(a,sel)=>`<button class="acard" aria-pressed="${!!sel}" data-act="asel" data-id="${a.id}"><div class="top2"><span class="aico">${ic(a.slot)}</span><div style="flex:1"><div style="font-weight:700;font-size:14px">${stName(a.main,a.del)} ${fmtSt(a.main,MAINV[a.main])}</div><div class="set">${SETS[a.set][0]}</div></div>${cvTag(cvOf(a))}</div><ul>${a.subs.map(([k,v])=>`<li class="${k==='cr'||k==='cd'?'hi':''}"><span>${stName(k)}</span><span>+${fmtSt(k,v)}</span></li>`).join('')}</ul><div class="row faint" style="font-size:12px;gap:6px">+${a.lvl}${isLock(a)?`<span class="row" style="gap:3px">${ic('lock').replace('<svg','<svg style="width:13px;height:13px"')}locked</span>`:''}${isTrash(a)?'<span class="tag bad" style="margin-left:auto">to discard</span>':''}</div></button>`;
+VIEWS.artefakty=()=>{const f=UI.af;const l=ARTS.filter(a=>(!f.set||a.set===f.set)&&(!f.slot||a.slot===f.slot)&&(!f.main||a.main===f.main)&&(!f.lock||isLock(a)));
+  const si=s=>SLOTS.findIndex(x=>x[0]===s);l.sort(f.sort==='cv'?(a,b)=>cvOf(b)-cvOf(a):f.sort==='set'?(a,b)=>SETS[a.set][0].localeCompare(SETS[b.set][0])||cvOf(b)-cvOf(a):(a,b)=>si(a.slot)-si(b.slot)||cvOf(b)-cvOf(a));
+  const cvs=ARTS.map(cvOf),avg=cvs.reduce((a,b)=>a+b,0)/cvs.length,sel=artById[UI.asel]&&l.includes(artById[UI.asel])?artById[UI.asel]:l[0];
+  const mains=[...new Set(ARTS.map(a=>a.main))];
+  let det='<section class="card empty">Select an artifact from the list.</section>';
+  if(sel){const on=equippedOn(sel),g=gradeOf(cvOf(sel));
+   det=`<section class="card" style="position:sticky;top:0"><div class="row" style="gap:14px"><span class="aico" style="width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(160deg,#6d5a2c,#2e2614);color:#f2d48e">${ic(sel.slot).replace('<svg','<svg style="width:28px;height:28px"')}</span><div><div class="faint">${SLOTS[si(sel.slot)][1]} · +${sel.lvl}</div><h2 class="h2">${SETS[sel.set][0]}</h2></div></div>
+   <div class="divider"></div><div class="faint">Main stat</div><div class="big" style="margin:2px 0 12px">${stName(sel.main,sel.del)} ${fmtSt(sel.main,MAINV[sel.main])}</div>
+   <div class="col" style="gap:8px">${sel.subs.map(([k,v])=>{const mx=ROLL[k][1]*6;return `<div><div class="row" style="font-size:14px"><span style="flex:1">${stName(k)}</span><b class="num">+${fmtSt(k,v)}</b></div><div class="bar" style="height:5px;margin-top:4px"><i style="width:${Math.min(100,v/mx*100)}%;${k==='cr'||k==='cd'?'':'background:var(--line2)'}"></i></div></div>`}).join('')}</div>
+   <div class="divider"></div><div class="row"><span class="faint">Rating (CV)</span><span class="sp"></span>${cvTag(cvOf(sel))}<span class="cv ${g[0]}">${g[1]}</span></div>
+   <div class="row" style="margin-top:10px"><span class="faint">Equipped on</span><span class="sp"></span>${on.length?on.map(c=>avatar(c,28)).join(''):'<span class="faint">—</span>'}</div>
+   <p class="faint" style="margin:12px 0">${SETS[sel.set][1]}</p>
+   <div class="row wrapr"><button class="btn sm" data-act="alock" data-id="${sel.id}">${ic(isLock(sel)?'unlock':'lock')}${isLock(sel)?'Unlock':'Lock'}</button><button class="btn sm ${isTrash(sel)?'':'danger'}" data-act="atrash" data-id="${sel.id}" ${isLock(sel)?'disabled title="Unlock to mark it"':''}>${ic(isTrash(sel)?'undo':'trash')}${isTrash(sel)?'Unmark':'Mark to discard'}</button></div></section>`}
+  return phead('Artifacts',`You have ${ARTS.length} +20 artifacts. Ratings are based on the Crit Value (CV) of substats.`,`<button class="btn" data-act="sync">${ic('refresh')}Sync</button>`)+
+  `<div class="grid g4" style="margin-bottom:16px">${statc('All artifacts',ARTS.length,'+20, 5★')}${statc('Average CV',avg.toFixed(1),'per piece')}${statc('Excellent (CV ≥ 38)',cvs.filter(v=>v>=38).length,'worth keeping')}${statc('To discard',ARTS.filter(isTrash).length,'marked by you')}</div>
+  <div class="filters"><div class="chips" role="group" aria-label="Slot"><button class="chip" aria-pressed="${!f.slot}" data-act="afslot" data-v="">All</button>${SLOTS.map(([s,n])=>`<button class="chip" aria-pressed="${f.slot===s}" data-act="afslot" data-v="${s}">${ic(s)}${n.split(' ')[0]}</button>`).join('')}</div></div>
+  <div class="filters"><select class="sel" id="afset" data-chg="afset" aria-label="Set"><option value="">Any set</option>${Object.entries(SETS).map(([k,v])=>`<option value="${k}" ${f.set===k?'selected':''}>${v[0]}</option>`).join('')}</select>
+  <select class="sel" id="afmain" data-chg="afmain" aria-label="Main stat"><option value="">Any main stat</option>${mains.map(m=>`<option value="${m}" ${f.main===m?'selected':''}>${m==='dmg'?'Elemental DMG Bonus':stName(m)+(PCT.has(m)&&!['cr','cd','er','heal'].includes(m)?'%':'')}</option>`).join('')}</select>
+  <select class="sel" id="afsort" data-chg="afsort" aria-label="Sort">${[['cv','Sort: CV score'],['set','Sort: set'],['slot','Sort: slot']].map(([k,v])=>`<option value="${k}" ${f.sort===k?'selected':''}>${v}</option>`).join('')}</select>
+  <button class="chip" aria-pressed="${f.lock}" data-act="aflock">${ic('lock')}Locked only</button><span class="faint" style="margin-left:auto">${l.length} results</span></div>
+  <div class="split"><div>${l.length?`<div class="agrid">${l.map(a=>acard(a,sel&&a.id===sel.id)).join('')}</div>`:`<div class="card empty">${ic('filter')}<div><b>No artifacts match the selected filters</b></div></div>`}</div><aside>${det}</aside></div>${SAMPLE}`};
+
+/* ======================= W07 · ASCENSION PLANNER ======================= */
+const RESIN_PER={mora:20/60000,book:20/2.5,boss:40/2.6,gem:40/.6,wboss:60/.6,spec:0,enemy:0,crown:0};
+VIEWS.planer=()=>{const gs=[...GOALS,...S.xgoals].filter(g=>S.goals.includes(g.id));const agg={};
+  gs.forEach(g=>g.mats.forEach(([t,n,q])=>{if(!q)return;agg[n]=agg[n]||{t,n,q:0};agg[n].q+=q}));
+  const rows=Object.values(agg).map(m=>({...m,h:HAVE[m.n]||0})).sort((a,b)=>Math.min(1,a.h/a.q)-Math.min(1,b.h/b.q));
+  const resin=Math.round(rows.reduce((s,m)=>s+Math.max(0,m.q-m.h)*RESIN_PER[m.t],0)),days=Math.ceil(resin/180),dow=new Date().getDay();
+  const plan=rows.filter(m=>m.h<m.q&&RESIN_PER[m.t]).slice(0,4).map(m=>{let av=true,note='';if(m.t==='book'){const key=Object.keys(BOOKS).find(k=>m.n.includes(BOOKS[k][0].slice(0,6)));if(key){av=dow===0||BOOKS[key][1].includes(dow);note=BOOKS[key][1].map(d=>DAYS[d].slice(0,3)).join(', ')+', Sun'}}
+   return `<div class="li"><span class="mat" style="--mc:${MATCOL[m.t]};width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:var(--mc);color:#fff">${ic(MICO[m.t]).replace('<svg','<svg style="width:16px;height:16px"')}</span><div style="flex:1"><b style="font-size:14px">${m.n}</b><div class="faint">${SRC[m.t]}</div></div>${av?'<span class="tag ok">today</span>':`<span class="tag" title="Available: ${note}">${note}</span>`}</div>`}).join('');
+  return phead('Ascension planner','Add character goals – the planner totals the materials, calculates the missing resin and suggests what to farm today.',`<button class="btn pri" data-act="addgoal">${ic('plus')}Add goal</button>`)+
+  `<div class="grid g3" style="margin-bottom:16px">${statc('Active goals',gs.length,gs.map(g=>CH[g.char].name.split(' ')[0]).join(', ')||'none')}${statc('Missing resin','≈ '+nf(resin),'after subtracting owned materials')}${statc('Estimated time',days+(days===1?' day':' days'),'at 180 resin per day')}</div>
+  <div class="split"><section class="card"><div class="chead"><h2 class="h3">${ic('list')}Materials to collect</h2><span class="r faint">${rows.filter(m=>m.h>=m.q).length} of ${rows.length} ready</span></div>
+  ${rows.length?rows.map(m=>`<div class="mrow"><span class="mat" style="--mc:${MATCOL[m.t]}">${ic(MICO[m.t])}</span><div><b style="font-size:14px">${m.n}</b><div class="faint">${SRC[m.t]}</div></div><div class="bar"><i style="width:${Math.min(100,m.h/m.q*100)}%;${m.h>=m.q?'background:var(--ok)':''}"></i></div><div class="q">${m.h>=m.q?`<span class="tag ok">${ic('check')}Ready</span>`:`${nf(m.h)} / ${nf(m.q)}`}</div></div>`).join(''):`<div class="empty">${ic('list')}<div><b>No goals</b></div><div class="faint">Add a goal to see the material list.</div><button class="btn pri sm" style="margin-top:12px" data-act="addgoal">Add your first goal</button></div>`}</section>
+  <aside class="col" style="gap:16px"><section class="card"><div class="chead"><h2 class="h3">${ic('flag')}Goals</h2></div><div class="col">${gs.map(g=>`<div class="goal">${avatar(CH[g.char],40)}<div class="t"><b>${CH[g.char].name}</b><span class="faint">${g.what}</span></div><button class="ibtn" data-act="rmgoal" data-id="${g.id}" aria-label="Remove goal ${CH[g.char].name}">${ic('trash')}</button></div>`).join('')||'<span class="faint">No active goals.</span>'}</div></section>
+  <section class="card"><div class="chead"><h2 class="h3">${ic('sun')}Today’s plan</h2><span class="r faint">${cap(DAYS[dow])}</span></div>${plan||'<p class="muted" style="margin:0">All resin materials are already collected.</p>'}</section></aside></div>${SAMPLE}`};
+
+/* ======================= W08 · MAP ======================= */
+const MAPR=[
+ {id:'mond',n:'Mondstadt',el:'anemo',cx:215,cy:170,rx:140,ry:105,f:'#4f7f5c',p:.9,sp:'Cecilia'},
+ {id:'font',n:'Fontaine',el:'hydro',cx:520,cy:125,rx:135,ry:85,f:'#46708f',p:.45,sp:'Lumidouce Bell'},
+ {id:'nat',n:'Natlan',el:'pyro',cx:790,cy:175,rx:120,ry:110,f:'#94593f',p:.2,sp:'Quenepa Berry'},
+ {id:'sum',n:'Sumeru',el:'dendro',cx:175,cy:465,rx:120,ry:115,f:'#5f8a3f',p:.55,sp:'Padisarah'},
+ {id:'liyue',n:'Liyue',el:'geo',cx:480,cy:420,rx:170,ry:125,f:'#8f7a47',p:.8,sp:'Glaze Lily'},
+ {id:'ina',n:'Inazuma',el:'electro',cx:850,cy:485,rx:105,ry:110,f:'#6c5b8c',p:.6,sp:'Sakura Bloom'}];
+const MCAT={chest:['Chests','chest','#e3b65a',12],oc:['Oculi','primo','',7],spec:['Specialties','leaf','#8fd07a',6],wp:['Waypoints','pin','#7ab8ff',4],boss:['Bosses','swords','#f2696b',1]};
+const MKS=(()=>{let s=4242;const r=()=>(s=(s*16807)%2147483647,(s-1)/2147483646);const sm=p=>{const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],f=v=>v.toFixed(1);let d=`M${m(p[p.length-1],p[0]).map(f).join(' ')}`;p.forEach((pt,i)=>{const mm=m(pt,p[(i+1)%p.length]);d+=` Q${f(pt[0])} ${f(pt[1])} ${f(mm[0])} ${f(mm[1])}`});return d+'Z'};
+  const out=[];MAPR.forEach(g=>{const p1=r()*6,p2=r()*6,pts=[];for(let k=0;k<40;k++){const a=k/40*Math.PI*2,q=1+.12*Math.sin(3*a+p1)+.06*Math.sin(7*a+p2);pts.push([g.cx+Math.cos(a)*g.rx*q,g.cy+Math.sin(a)*g.ry*q])}g.d=sm(pts);
+   Object.entries(MCAT).forEach(([k,v])=>{for(let i=0;i<v[3];i++){const a=r()*Math.PI*2,rr=.15+Math.sqrt(r())*.62;
+     const nm=k==='chest'?['Common Chest','Exquisite Chest','Precious Chest','Luxurious Chest'][i%4]:k==='oc'?EL[g.el].n+' Oculus':k==='spec'?'Specialty: '+g.sp:k==='wp'?'Teleport Waypoint':'World boss';
+     out.push({id:`${g.id}-${k}-${i}`,r:g.id,k,n:nm,x:g.cx+Math.cos(a)*g.rx*rr,y:g.cy+Math.sin(a)*g.ry*rr,d0:r()<g.p})}})});return out})();
+const isDone=m=>S.col[m.id]??m.d0;
+VIEWS.mapa=()=>{const M=UI.map,k=M.vb[2]/1000;const regs=MAPR.map(g=>{const l=MKS.filter(m=>m.r===g.id);return{...g,t:l.length,dn:l.filter(isDone).length}});
+  const tot=MKS.length,dn=MKS.filter(isDone).length;const vis=MKS.filter(m=>M.cats[m.k]&&(M.reg==='all'||m.r===M.reg)&&!(M.hide&&isDone(m)));const sel=MKS.find(m=>m.id===M.sel);
+  const col=m=>MCAT[m.k][2]||`var(--${MAPR.find(g=>g.id===m.r).el})`;
+  const waves=Array.from({length:12},(_,i)=>`<path d="M${-50+i*90} ${40+((i*137)%560)} q 15 -8 30 0 t 30 0" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1.5"/>`).join('');
+  return phead('Interactive map','Tick off collected chests, oculi and specialties. Drag to pan the map; use the mouse wheel or the buttons to zoom.',`<span class="tag gold">${ic('compass')}Exploration ${Math.round(dn/tot*100)}%</span>`)+
+  `<div class="split l"><aside class="col" style="gap:16px"><section class="card" style="padding:12px"><h2 class="h3" style="padding:4px 6px 8px">Regions</h2>
+   <button class="catbtn" aria-current="${M.reg==='all'}" data-act="mreg" data-r="all"><div class="row"><b style="flex:1;font-size:14px">Whole world</b><span class="faint num">${dn}/${tot}</span></div></button>
+   ${regs.map(g=>`<button class="catbtn" aria-current="${M.reg===g.id}" data-act="mreg" data-r="${g.id}"><div class="row">${elIco(g.el)}<b style="font-size:14px;flex:1">${g.n}</b><span class="faint num">${Math.round(g.dn/g.t*100)}%</span></div><div class="bar" style="height:5px"><i style="width:${g.dn/g.t*100}%"></i></div></button>`).join('')}</section>
+   <section class="card"><h2 class="h3" style="margin-bottom:12px">Show on map</h2><div class="chips">${Object.entries(MCAT).map(([c,v])=>`<button class="chip" aria-pressed="${!!M.cats[c]}" data-act="mcat" data-k="${c}"><span style="width:10px;height:10px;border-radius:50%;background:${v[2]||'var(--anemo)'}"></span>${v[0]}</button>`).join('')}</div>
+   ${setrow('Hide collected',`${vis.length} markers visible`,`<button class="switch" role="switch" aria-checked="${M.hide}" data-act="mhide" aria-label="Hide collected"></button>`)}</section></aside>
+  <div class="mapwrap"><svg class="map" id="map" viewBox="${M.vb.map(v=>v.toFixed(1)).join(' ')}" role="application" aria-label="World map – drag to pan"><defs><radialGradient id="ocean" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#1d4a6b"/><stop offset="1" stop-color="#0a1f33"/></radialGradient><filter id="sh"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-opacity=".35"/></filter></defs>
+   <rect x="-3000" y="-3000" width="7000" height="7000" fill="url(#ocean)"/>${waves}<g filter="url(#sh)">${regs.map(g=>`<path class="reg" d="${g.d}" style="--rf:${g.f}"/>`).join('')}</g>${regs.map(g=>`<text class="reglbl" x="${g.cx}" y="${(g.cy-g.ry*.62).toFixed(0)}" text-anchor="middle" style="font-size:${(18*k).toFixed(1)}px">${g.n}</text>`).join('')}
+   ${vis.map(m=>`<g class="mk ${isDone(m)?'done':''} ${M.sel===m.id?'sel':''}" data-act="mk" data-id="${m.id}" transform="translate(${m.x.toFixed(1)} ${m.y.toFixed(1)}) scale(${k.toFixed(3)})"><circle class="b" r="10" fill="${col(m)}"/><g transform="translate(-6 -6) scale(.5)" fill="none" stroke="#10131c" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${P[MCAT[m.k][1]]}</g></g>`).join('')}</svg>
+   <div class="mapctl"><button class="ibtn" data-act="mzoom" data-z=".7" aria-label="Zoom in">${ic('zoomin')}</button><button class="ibtn" data-act="mzoom" data-z="1.4" aria-label="Zoom out">${ic('zoomout')}</button><button class="ibtn" data-act="mreg" data-r="${M.reg}" aria-label="Re-centre view">${ic('target')}</button></div>
+   ${sel?`<section class="card mappop" aria-live="polite"><div class="row"><span style="width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:${col(sel)};color:#10131c;flex:none">${ic(MCAT[sel.k][1]).replace('<svg','<svg style="width:20px;height:20px"')}</span><div style="flex:1"><b>${sel.n}</b><div class="faint">${MAPR.find(g=>g.id===sel.r).n} · ${MCAT[sel.k][0]}</div></div><button class="ibtn" data-act="msel" aria-label="Close">${ic('x')}</button></div>
+    <div class="row" style="margin-top:12px">${isDone(sel)?'<span class="tag ok">Collected</span>':'<span class="tag warn">Not collected</span>'}<span class="sp"></span><button class="btn sm ${isDone(sel)?'':'pri'}" data-act="mtoggle">${isDone(sel)?ic('undo')+'Undo':ic('check')+'Mark as collected'}</button></div></section>`:''}</div></div>${SAMPLE}`};
+
+/* ======================= W09 · WISH TRACKER ======================= */
+VIEWS.wisze=()=>{const fates=25,primos=7840,can=fates+Math.floor(primos/160),p=PITY.char,copies=UI.wt;
+  const worst=(90-p.now)+(p.guar?0:90)+(copies-1)*180,avgN=Math.max(1,Math.round(76-p.now+ (p.guar?0:38)+(copies-1)*114)),miss=Math.max(0,worst-can);
+  const f5=WISH_HIST.filter(w=>w[3]===5),fc=f5.filter(w=>w[5]==='Character'),won=fc.filter(w=>w[6]).length,avg=f5.reduce((s,w)=>s+w[4],0)/f5.length;
+  const hist=WISH_HIST.filter(w=>UI.wfil==='all'||String(w[3])===UI.wfil);
+  const pc=(o,tag,extra)=>`<section class="card pity"><div class="row"><h2 class="h3">${o.label}</h2><span class="sp"></span>${tag}</div><div><span class="big">${o.now}</span><span class="faint"> / ${o.max}</span></div><div class="pbar"><i style="width:${o.now/o.max*100}%"></i><span class="soft" style="left:${o.soft/o.max*100}%" title="Soft pity starts"></span></div><div class="row faint" style="justify-content:space-between;font-size:12px"><span>0</span><span style="color:var(--warn)">soft pity from ${o.soft}</span><span>${o.max}</span></div><p class="faint" style="margin:0">${extra}</p></section>`;
+  return phead('Wish tracker','Track the pity counter on every banner and see how many wishes you need for your dream character.',`<button class="btn" data-act="wimport">${ic('upload')}Import history</button>`)+
+  `<div class="grid g3">${pc(p,p.guar?'<span class="tag ok">Guaranteed</span>':'<span class="tag warn">50/50</span>',`${p.soft-p.now} wishes to soft pity. Last 50/50 won – the next one is not guaranteed.`)}${pc(PITY.weap,`<span class="tag gold">Fate Points ${PITY.weap.pts}/1</span>`,`Charted weapon: ${PITY.weap.path}. If the next 5★ is not the charted one, it becomes guaranteed after that.`)}${pc(PITY.std,'',`${PITY.std.soft-PITY.std.now} wishes to soft pity.`)}</div>
+  <div class="grid g2" style="margin-top:16px"><section class="card"><div class="chead"><h2 class="h3">${ic('target')}Wish calculator</h2></div>
+   <div class="row wrapr" style="gap:24px"><div><div class="faint">Primogems</div><b class="big">${nf(primos)}</b></div><div><div class="faint">Intertwined Fates</div><b class="big">${fates}</b></div><div><div class="faint">Total wishes</div><b class="big" style="color:var(--gold2)">${can}</b></div></div>
+   <div class="field" style="margin-top:16px"><label for="wt">Goal: copies of the featured character – <span id="wtv">${copies}</span></label><input type="range" id="wt" min="1" max="7" value="${copies}" data-inp="wt"></div>
+   <dl class="kv" style="margin-top:12px"><dt>Needed on average</dt><dd>${avgN} wishes</dd><dt>Worst case</dt><dd>${worst} wishes</dd></dl>
+   <div class="bar" style="margin:12px 0 8px;height:10px"><i style="width:${Math.min(100,can/worst*100)}%;${miss?'':'background:var(--ok)'}"></i></div>
+   ${miss?`<p class="muted" style="margin:0">You are <b style="color:var(--ink)">${miss} wishes</b> short of a sure guarantee (≈ ${nf(miss*160)} Primogems).</p>`:`<p style="margin:0;color:var(--ok)"><b>You have enough wishes even in the worst case.</b></p>`}</section>
+  <section class="card"><div class="chead"><h2 class="h3">${ic('star')}Your 5★ pulls – pity at drop</h2></div><div class="pchart" role="img" aria-label="Pity chart for 5-star characters and weapons">${[...f5].reverse().map(w=>`<div class="c"><b>${w[4]}</b><i class="${w[6]===false?'lost':''}" style="height:${w[4]/90*100}%"></i><span title="${w[1]}">${w[1].split(' ')[0]}</span></div>`).join('')}</div>
+   <div class="row wrapr" style="margin-top:12px;gap:18px"><span class="faint">Average pity: <b style="color:var(--ink)">${avg.toFixed(1)}</b></span><span class="faint">50/50 won: <b style="color:var(--ink)">${won} of ${fc.length}</b></span><span class="faint row" style="gap:6px"><i style="width:10px;height:10px;border-radius:2px;background:var(--bad)"></i>lost 50/50</span></div></section></div>
+  <section class="card pad0" style="margin-top:16px"><div class="row wrapr" style="padding:14px 16px;border-bottom:1px solid var(--line)"><h2 class="h3" style="flex:1">Wish history</h2>${segc('wfil',UI.wfil,[['all','All'],['5','5★'],['4','4★']])}</div>
+   <div class="scroll" style="overflow-x:auto"><table class="hist"><thead><tr><th>Date</th><th>Item</th><th>Type</th><th>Banner</th><th style="text-align:right">Pity</th></tr></thead><tbody>${hist.map(w=>`<tr class="r${w[3]}"><td class="faint">${new Date(w[0]).toLocaleDateString('en-GB')}</td><td><b>${w[1]}</b> ${stars(w[3])}${w[6]===false?' <span class="tag bad">lost 50/50</span>':''}</td><td>${w[2]==='char'?'Character':'Weapon'}</td><td>${w[5]}</td><td style="text-align:right;font-weight:700">${w[4]}</td></tr>`).join('')}</tbody></table></div></section>${SAMPLE}`};
+
+/* ======================= W10 · CALENDAR ======================= */
+VIEWS.kalendarz=()=>{const A=-14,B=42,span=B-A,st=+D(A),pos=d=>Math.max(0,Math.min(100,((d-st)/86400000)/span*100)),C=UI.cal,now=new Date();
+  const ticks=[];for(let i=A;i<B;i+=7)ticks.push(D(i));
+  const bar=x=>`<div class="grow"><div class="lbl"><span style="width:10px;height:10px;border-radius:50%;background:var(--${x.c});flex:none"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.n}</span></div><div class="trk"><button class="gb ${x.ed<now?'past':''}" style="left:${pos(x.sd)}%;width:${pos(x.ed)-pos(x.sd)}%;background:var(--${x.c})" data-act="calx" data-id="${x.id}" title="${x.n}: ${fd(x.sd)} – ${fd(x.ed)}">${x.n}</button></div></div>`;
+  const resets=[['Spiral Abyss reset',nextAbyss(),'tower'],['Imaginarium Theater',nextTheater(),'sparkles']];
+  const up=CAL.filter(x=>C[x.t]&&x.ed>=now).sort((a,b)=>a.sd-b.sd);
+  return phead('Event calendar','Timeline of banners, events and resets. Click a bar to see details and set a reminder.',`<div class="chips">${[['banner','Banners'],['event','Events'],['reset','Resets']].map(([k,v])=>`<button class="chip" aria-pressed="${!!C[k]}" data-act="calf" data-k="${k}">${C[k]?ic('check'):''}${v}</button>`).join('')}</div>`)+
+  `<div class="gantt"><div class="gscroll"><div class="ginner"><div class="gtoday" style="left:calc(220px + (100% - 220px) * ${pos(now)/100})"><b>today</b></div>
+   <div class="gaxis"><div></div><div class="ticks">${ticks.map(t=>`<span style="left:${pos(t)}%">${fd(t)}</span>`).join('')}</div></div>
+   ${C.banner?`<div class="gsec">Banners</div>${CAL.filter(x=>x.t==='banner').map(bar).join('')}`:''}
+   ${C.event?`<div class="gsec">Events</div>${CAL.filter(x=>x.t==='event').map(bar).join('')}`:''}
+   ${C.reset?`<div class="gsec">Resets</div>${resets.map(([n,d,i])=>`<div class="grow"><div class="lbl">${ic(i).replace('<svg','<svg style="width:16px;height:16px;color:var(--gold)"')}${n}</div><div class="trk"><span class="gmark" style="left:${pos(d)}%" title="${n}: ${fd(d)}">${ic(i)}</span></div></div>`).join('')}`:''}
+  </div></div></div>
+  <section class="card pad0" style="margin-top:16px"><div style="padding:14px 16px;border-bottom:1px solid var(--line)"><h2 class="h3">Ongoing and upcoming</h2></div>
+  ${up.map(x=>{const live=x.sd<=now;return `<div class="notif"><div class="ni" style="--c:var(--${x.c})">${ic(x.t==='banner'?'star':'flag')}</div><div class="t"><b>${x.n}</b><p>${fd(x.sd)} – ${fd(x.ed)} · ${live?'ends in':'starts in'} <span data-cd="${+(live?x.ed:x.sd)}"></span></p></div>${live?'<span class="tag ok">Live</span>':'<span class="tag">Upcoming</span>'}<button class="ibtn" data-act="remind" data-id="${x.id}" aria-pressed="${!!S.remind[x.id]}" aria-label="Reminder: ${x.n}" title="${S.remind[x.id]?'Reminder on':'Remind me'}" style="${S.remind[x.id]?'color:var(--gold);border-color:var(--gold)':''}">${ic('bell')}</button></div>`}).join('')||'<div class="empty">No items for the selected filters.</div>'}</section>${SAMPLE}`};
+
+/* ======================= W11 · TEAM BUILDER ======================= */
+function analyze(ms){const els=ms.map(c=>c.el),cnt={};els.forEach(e=>cnt[e]=(cnt[e]||0)+1);
+  const res=Object.entries(cnt).filter(([e,n])=>n>=2).map(([e])=>[e,...RESON[e]]);if(ms.length===4&&Object.keys(cnt).length===4)res.push(['','Protective Canopy','+15% resistance to all elements']);
+  const set=new Set(els);const reac=REACT.filter(([[a,b]])=>set.has(a)&&(b==='*'?[...set].some(x=>!['anemo','geo'].includes(x)&&x!=='dendro'):set.has(b)));
+  const roles=ms.map(c=>c.role),surv=roles.some(r=>r==='heal'||r==='shield'),dps=roles.filter(r=>r==='dps').length,warn=[];
+  if(ms.length<4)warn.push(['info',`The team has ${ms.length} of 4 characters.`]);if(ms.length&&!surv)warn.push(['alert','No healer or shield – the team may struggle to survive.']);
+  if(dps>1)warn.push(['alert','Several main DPS characters compete for field time.']);if(ms.length>=2&&!dps&&!roles.includes('sub'))warn.push(['alert','No character deals the main damage.']);
+  let sc=ms.length*8+res.length*10+Math.min(3,reac.length)*8+(surv?14:0)-(dps>1?14:0)+(dps===1?8:0)+(roles.includes('sup')?6:0);sc=Math.max(0,Math.min(100,sc));
+  return{res,reac,surv,dps,roles,warn,sc}}
+VIEWS.druzyna=()=>{const t=S.team,ms=t.map(id=>CH[id]).filter(Boolean),a=analyze(ms);const lab=a.sc>=75?['ok','Great synergy']:a.sc>=50?['warn','Good synergy']:['bad','Weak synergy'];
+  const presets=[...TEAM_PRESETS,...S.teams];
+  return phead('Team builder','Build a team of 4 characters. The app shows elemental resonance and possible reactions, and warns about gaps.',`<button class="btn" data-act="tclear" ${ms.length?'':'disabled'}>${ic('trash')}Clear</button><button class="btn pri" data-act="tsave" ${ms.length<4?'disabled':''}>${ic('save')}Save team</button>`)+
+  `<div class="split"><div class="col" style="gap:16px"><section class="card"><div class="tslots">${[0,1,2,3].map(i=>{const c=CH[t[i]];return c?`<div class="tslot f" style="--c:var(--${c.el})"><button class="ibtn x" data-act="trm" data-i="${i}" aria-label="Remove ${c.name} from team">${ic('x')}</button>${avatar(c,72)}<b>${c.name}</b><span class="tag">${ROLE[c.role]}</span></div>`:`<div class="tslot"><span class="ava empty" style="--s:72px"><span style="color:var(--ink3)">${i+1}</span></span><span class="faint">Pick a character below</span></div>`}).join('')}</div></section>
+  <section class="card"><div class="chead"><h2 class="h3">${ic('users')}Your characters</h2><div class="r"></div></div><div class="chips" style="margin-bottom:14px"><button class="chip" aria-pressed="${!UI.tel}" data-act="tel" data-e="">All</button>${ELS.map(e=>`<button class="chip el" style="--c:var(--${e})" aria-pressed="${UI.tel===e}" data-act="tel" data-e="${e}" aria-label="${EL[e].n}">${elIco(e)}</button>`).join('')}</div>
+  <div class="pick">${CHARS.filter(c=>OWN[c.id]&&(!UI.tel||c.el===UI.tel)).map(c=>`<button data-act="tadd" data-id="${c.id}" aria-pressed="${t.includes(c.id)}" aria-label="${t.includes(c.id)?'Already in team: ':'Add: '}${c.name}">${avatar(c,48)}<span>${c.name.split(' ')[0]}</span></button>`).join('')}</div></section></div>
+  <aside class="col" style="gap:16px"><section class="card"><div class="chead"><h2 class="h3">${ic('sparkles')}Team analysis</h2></div>
+   <div class="row"><div><div class="big">${a.sc}<span class="faint"> / 100</span></div></div><span class="sp"></span><span class="tag ${lab[0]}">${lab[1]}</span></div><div class="bar" style="margin:10px 0 16px;height:10px"><i style="width:${a.sc}%"></i></div>
+   <h3 class="h3" style="margin-bottom:8px">Elemental resonance</h3><div class="col" style="gap:6px">${a.res.map(([e,n,d])=>`<div class="reac">${e?elIco(e):ic('shield').replace('<svg','<svg style="width:18px;height:18px;color:var(--gold)"')}<div><b>${n}</b><div class="faint">${d}</div></div></div>`).join('')||'<span class="faint">None – requires 2 characters of the same element.</span>'}</div>
+   <h3 class="h3" style="margin:16px 0 8px">Possible reactions</h3><div class="col" style="gap:6px">${a.reac.map(([e,n,d])=>`<div class="reac">${elIco(e[0])}${e[1]!=='*'?elIco(e[1]):''}<b>${n}</b><span class="faint" style="margin-left:auto">${d}</span></div>`).join('')||'<span class="faint">No elemental reactions.</span>'}</div>
+   <h3 class="h3" style="margin:16px 0 8px">Role coverage</h3><div class="chips">${[['Main damage',a.dps>0||a.roles.includes('sub')],['Support',a.roles.some(r=>r==='sup'||r==='sub')],['Survival',a.surv]].map(([n,ok])=>`<span class="tag ${ok?'ok':'bad'}">${ic(ok?'check':'x')}${n}</span>`).join('')}</div>
+   ${a.warn.length?`<div class="col" style="gap:6px;margin-top:16px">${a.warn.map(([i,w])=>`<div class="reac" style="color:${i==='alert'?'var(--warn)':'var(--ink2)'}">${ic(i).replace('<svg','<svg style="width:18px;height:18px;flex:none"')}<span>${w}</span></div>`).join('')}</div>`:''}</section>
+  <section class="card"><div class="chead"><h2 class="h3">${ic('save')}Saved teams</h2></div><div class="list">${presets.map((p,i)=>`<div class="li"><div class="avastack">${p.m.map(id=>avatar(CH[id],30)).join('')}</div><span style="flex:1;font-size:14px">${esc(p.n)}</span><button class="btn sm" data-act="tload" data-i="${i}">Load</button></div>`).join('')}</div></section></aside></div>${SAMPLE}`};
+
+/* ======================= W12 · SPIRAL ABYSS ======================= */
+const starOf=(f,i,c)=>S.stars[`${f}-${i}`]??c.s;
+const ateamOf=(f,i,h)=>S.ateam[`${f}-${i}-${h}`]??((i*2+h+(f===12?1:0))%TEAM_PRESETS.length);
+VIEWS.otchlan=()=>{const end=nextAbyss(),start=new Date(end);start.setMonth(start.getMonth()-1);
+  const got=18+ABYSS.reduce((s,f)=>s+f.ch.reduce((a,c,i)=>a+starOf(f.f,i,c),0),0),miss=ABYSS.reduce((s,f)=>s+f.ch.filter((c,i)=>starOf(f.f,i,c)<3).length,0);
+  const tabs=[['12','Floor 12'],['11','Floor 11'],['hist','Cycle history']];let body='';
+  if(UI.afl==='hist'){const mon=k=>{const d=new Date(start);d.setMonth(d.getMonth()-k);return d.toLocaleDateString('en-GB',{month:'short'})};const data=[...ABYSS_HIST.slice(0,5).reverse(),got];
+   body=`<section class="card"><div class="chead"><h2 class="h3">${ic('star')}Stars in recent cycles</h2></div><div class="pchart" style="height:220px">${data.map((v,i)=>`<div class="c"><b>${v}</b><i style="height:${v/36*100}%;${v===36?'':'background:linear-gradient(180deg,var(--r4),color-mix(in srgb,var(--r4) 40%,transparent))'}"></i><span>${i===5?'current':mon(5-i)}</span></div>`).join('')}</div><p class="faint">Gold bars mark a full 36 stars.</p></section>`}
+  else{const f=ABYSS.find(x=>x.f==UI.afl);
+   body=`<div class="col" style="gap:16px">${f.ch.map((c,i)=>{const s=starOf(f.f,i,c);return `<section class="chamber"><div class="row wrapr"><h2 class="h2" style="flex:1">Chamber ${f.f}-${i+1}</h2><div class="row" style="gap:0" role="group" aria-label="Stars earned">${[1,2,3].map(n=>`<button class="starbtn ${n<=s?'on':''}" data-act="astar" data-k="${f.f}-${i}" data-n="${n===s?n-1:n}" aria-label="${n} stars" aria-pressed="${n<=s}">${ic('star').replace('fill="none"','fill="currentColor"')}</button>`).join('')}</div></div>
+    <div class="halves">${[0,1].map(h=>{const p=TEAM_PRESETS[ateamOf(f.f,i,h)],en=h?c.e2:c.e1,rc=h?c.rec2:c.rec1;return `<div class="half"><div class="row"><b style="font-size:14px;flex:1">${h?'Second':'First'} half</b>${rc.map(tagEl).join('')}</div><div class="faint">Enemies: ${en.join(', ')}</div><div class="row"><div class="avastack">${p.m.map(id=>avatar(CH[id],34)).join('')}</div><span style="flex:1;font-size:13px">${p.n}</span><button class="btn sm" data-act="ateam" data-k="${f.f}-${i}-${h}">Change</button></div></div>`}).join('')}</div></section>`}).join('')}</div>`}
+  return phead('Spiral Abyss',`Cycle ${fd(start)} – ${fd(new Date(end-86400000))}. Plan teams for both chamber halves and mark the stars you earned.`,`<span class="tag warn">${ic('clock')}Resets in&nbsp;<span data-cd="${+end}"></span></span>`)+
+  `<div class="grid g4" style="margin-bottom:16px">${statc('Stars this cycle',got+' / 36','floors 9–12')}${statc('Floors 9–10','18 / 18','completed')}${statc('Chambers to improve',miss,'below 3 stars')}${statc('Primogems available',miss*50,'for missing stars')}</div>
+  <div class="tabs" role="tablist">${tabs.map(([k,v])=>`<button role="tab" aria-selected="${String(UI.afl)===k}" data-act="afl" data-v="${k}">${v}</button>`).join('')}</div>${body}${SAMPLE}`};
+
+/* ======================= W13 · ACHIEVEMENTS ======================= */
+const achDone=(c,i,a)=>S.ach[c+'-'+i]??!!a[3];
+VIEWS.osiagniecia=()=>{const cats=ACH_CATS.map(([id,n,tot,l])=>({id,n,tot,l,d:ACH_DONE_BASE[id]+l.reduce((s,a,i)=>s+(achDone(id,i,a)?1:0)-(a[3]?1:0),0)}));
+  const tot=cats.reduce((s,c)=>s+c.tot,0),dn=cats.reduce((s,c)=>s+c.d,0),cur=cats.find(c=>c.id===UI.acat),left=cats.reduce((s,c)=>s+c.l.reduce((x,a,i)=>x+(achDone(c.id,i,a)?0:a[2]),0),0);
+  const best=[...cats].sort((a,b)=>b.d/b.tot-a.d/a.tot)[0];
+  const items=cur.l.map((a,i)=>({a,i,d:achDone(cur.id,i,a)})).filter(x=>(UI.afil==='all'||(UI.afil==='todo'?!x.d:x.d))&&(!UI.aq||norm(x.a[0]+' '+x.a[1]).includes(norm(UI.aq))));
+  return phead('Achievements',`Earned ${dn} of ${tot} achievements (${Math.round(dn/tot*100)}%). Tick off earned achievements and see how many Primogems are still waiting.`)+
+  `<div class="grid g3" style="margin-bottom:16px"><section class="card"><div class="faint">Completed</div><div class="big">${dn} / ${tot}</div><div class="bar" style="margin-top:10px"><i style="width:${dn/tot*100}%"></i></div></section>${statc('Primogems available',nf(left),'in the listed achievements')}${statc('Closest to completion',best.n,Math.round(best.d/best.tot*100)+'% of category')}</div>
+  <div class="split l"><section class="card" style="padding:10px"><h2 class="h3" style="padding:6px 8px 8px">Categories</h2>${cats.map(c=>`<button class="catbtn" aria-current="${c.id===UI.acat}" data-act="acat" data-c="${c.id}"><div class="row"><b style="flex:1;font-size:14px">${c.n}</b><span class="faint num">${c.d}/${c.tot}</span></div><div class="bar" style="height:5px"><i style="width:${c.d/c.tot*100}%"></i></div></button>`).join('')}</section>
+  <section class="card pad0"><div class="row wrapr" style="padding:14px 16px;border-bottom:1px solid var(--line)"><h2 class="h2" style="flex:1 1 160px">${cur.n}</h2><input class="inp" id="aq" type="search" data-inp="aq" placeholder="Search achievements…" value="${esc(UI.aq)}" style="flex:1 1 180px;max-width:240px" aria-label="Search achievements">${segc('afil',UI.afil,[['all','All'],['todo','To do'],['done','Earned']])}</div>
+  ${items.map(x=>`<div class="ach ${x.d?'done':''}"><button class="check" role="checkbox" aria-checked="${x.d}" data-act="ach" data-c="${cur.id}" data-i="${x.i}" aria-label="${x.a[0]}">${ic('check')}</button><div class="t"><b>${x.a[0]}</b><span class="faint">${x.a[1]}</span></div><span class="pr">${ic('primo')}${x.a[2]}</span></div>`).join('')||`<div class="empty">${ic('trophy')}<div><b>Nothing here</b></div><div class="faint">Change the filter or search phrase.</div></div>`}
+  <p class="faint" style="padding:6px 16px 14px;margin:0">The list shows selected achievements of the category (prototype).</p></section></div>${SAMPLE}`};
+
+/* ======================= W14 · NOTIFICATIONS ======================= */
+const NGO={resin:['panel','Open dashboard'],exp:['panel','Open dashboard'],event:['kalendarz','View in calendar'],abyss:['otchlan','Plan teams'],tool:['panel','Open dashboard'],banner:['wisze','Check pity'],sync:['postacie','View characters']};
+const unread=()=>NOTIFS.filter(n=>n.u&&!S.read[n.id]);
+const notifRow=n=>{const un=n.u&&!S.read[n.id];return `<div class="notif ${un?'un':''}"><div class="ni" style="--c:var(--${n.c})">${ic(n.i)}</div><div class="t"><b>${n.h}</b><p>${n.p}</p><button class="btn ghost sm" style="margin:4px 0 0 -12px" data-act="nopen" data-id="${n.id}">${NGO[n.t][1]}${ic('chev')}</button></div><span class="when">${n.w}</span>${un?'<span class="udot" title="Unread"></span>':''}</div>`};
+VIEWS.powiadomienia=()=>{const l=NOTIFS.filter(n=>UI.nfil==='all'||(n.u&&!S.read[n.id]));
+  return phead('Notifications','Reminders about resin, expeditions, events and resets. Choose what the app should tell you about.',`<button class="btn" data-act="readall" ${unread().length?'':'disabled'}>${ic('check')}Mark all as read</button>`)+
+  `<div class="split"><section class="card pad0"><div class="row" style="padding:12px 16px;border-bottom:1px solid var(--line)">${segc('nfil',UI.nfil,[['all','All'],['un',`Unread (${unread().length})`]])}</div>
+  ${l.map(notifRow).join('')||`<div class="empty">${ic('bell')}<div><b>All caught up</b></div><div class="faint">New notifications will appear here.</div></div>`}</section>
+  <aside class="card"><div class="chead"><h2 class="h3">${ic('gear')}Notification settings</h2></div>${[['resin','Resin','When it reaches the set threshold'],['exp','Expeditions','When characters return'],['event','Events','A day before an event ends'],['banner','New banners','On the start day'],['abyss','Spiral Abyss','2 days before reset'],['sync','Sync','After a data import']].map(([k,t,s])=>setrow(t,s,sw('nset',k,S.nset[k],t))).join('')}
+  <div class="field" style="margin-top:16px"><label for="rth">Resin notification threshold: <span id="rthv">${S.resinTh}</span> / 200</label><input type="range" id="rth" min="40" max="200" step="10" value="${S.resinTh}" data-inp="rth" ${S.nset.resin?'':'disabled'}></div></aside></div>${SAMPLE}`};
+
+/* ======================= W15 · MINI MODE ======================= */
+VIEWS.mini=()=>{const c=resinNow(),n=Date.now(),ed=S.exp.filter(e=>e.end<=n).length,dd=S.dailies.filter(Boolean).length;
+  return `<div class="mini"><div class="row"><h1 class="h2" style="flex:1">Mini mode</h1>${S.pin?`<span class="tag gold">${ic('pip')}Always on top</span>`:''}</div>
+  <section class="card"><div class="resin">${ring(c/RMAX,`<span data-tk="resin">${c}</span>`,'of 200','var(--hydro)',1)}<div class="col" style="flex:1"><div class="faint">Resin full in</div><div class="big num" data-tk="rfull"></div><div class="row"><button class="btn sm" data-act="ruse" data-n="20">−20</button><button class="btn sm" data-act="ruse" data-n="40">−40</button></div></div></div></section>
+  <section class="card"><div class="chead" style="margin-bottom:10px"><h2 class="h3">${ic('check')}Daily commissions</h2><span class="r tag ${dd===4?'ok':''}">${dd}/4</span></div><div class="row" style="justify-content:space-between">${S.dailies.map((d,i)=>`<button class="check" style="width:48px;height:48px;border-radius:12px" role="checkbox" aria-checked="${d}" data-act="daily" data-i="${i}" aria-label="${DAILY[i]}">${ic('check')}</button>`).join('')}</div></section>
+  <section class="card"><div class="row"><div style="flex:1"><div class="faint">Expeditions</div><b>${ed} / 5 ready</b></div><div style="flex:1"><div class="faint">Character pity</div><b>${PITY.char.now} / 90</b></div></div></section>
+  <section class="card"><div class="row"><div style="flex:1"><div class="faint">Daily reset</div><b data-cd="${+nextReset()}"></b></div><div style="flex:1"><div class="faint">Spiral Abyss</div><b data-cd="${+nextAbyss()}"></b></div></div></section>
+  <button class="btn pri lg" data-act="mini">${ic('expand')}Expand to full version</button></div>`};
+
+/* ======================= W16 · SETTINGS ======================= */
+const KEYS=[['Ctrl + K  or  /','Quick search'],['Alt + 1 … 9','Go to a sidebar view'],['M','Mini mode / full version'],['T','Toggle light / dark theme'],['?','Keyboard shortcut list'],['Esc','Close a dialog, menu or search']];
+const keysTable=()=>`<table class="kbdt"><tbody>${KEYS.map(([k,d])=>`<tr><td>${d}</td><td>${k.split('  ').map(x=>x.split(' ').map(y=>/^[+…]$|^or$/.test(y)?`<span class="faint"> ${y} </span>`:`<kbd>${y}</kbd>`).join('')).join(' ')}</td></tr>`).join('')}</tbody></table>`;
+VIEWS.ustawienia=()=>phead('Settings','Adjust appearance, window layout and notifications. Changes are saved automatically.')+
+ `<div class="grid g2"><section class="card"><div class="chead"><h2 class="h3">${ic('user')}Account</h2></div>
+  <div class="row" style="margin-bottom:6px"><span class="ava r5" style="--s:48px;--c:var(--gold)"><span>P</span></span><div style="flex:1"><b>Traveler</b><div class="faint">UID ${esc(S.uid||'712345678')} · ${esc(S.server)} · Adventure Rank 60</div></div></div>
+  ${setrow('Last sync','today, 2 hours ago',`<button class="btn sm" data-act="sync">${ic('refresh')}Sync</button>`)}
+  ${setrow('Sign out','Removes the profile connection on this device',`<button class="btn sm danger" data-act="logout">${ic('logout')}Sign out</button>`)}</section>
+ <section class="card"><div class="chead"><h2 class="h3">${ic('sun')}Appearance</h2></div>
+  ${setrow('Theme','Dark reduces glare next to the game',segc('set',S.theme,[['dark','Dark'],['light','Light'],['system','System']],'data-k="theme"'))}
+  ${setrow('Text size','Larger text is easier to read from a distance',segc('set',S.fs,[['m','Standard'],['l','Large']],'data-k="fs"'))}
+  ${setrow('Reduce motion','Turns off transitions and animations',sw('','motion',S.motion==='off','Reduce motion'))}</section>
+ <section class="card"><div class="chead"><h2 class="h3">${ic('layout')}Window and layout</h2></div>
+  ${setrow('Default layout','Full – second monitor, half – next to the game',segc('set',S.layout,[['full','Full'],['half','Half'],['mini','Mini']],'data-k="layout"'))}
+  ${setrow('Mini mode always on top','The mini window never hides behind the game',sw('','pin',S.pin,'Always on top'))}
+  ${setrow('Launch at startup','The app starts minimised',sw('','auto',S.auto,'Launch at startup'))}
+  <div class="setrow"><div class="t"><b>Language</b><span>Interface language</span></div><select class="sel" id="lang" style="width:auto" aria-label="Language"><option>English</option><option disabled>Polski (coming soon)</option></select></div></section>
+ <section class="card"><div class="chead"><h2 class="h3">${ic('keyboard')}Keyboard shortcuts</h2></div>${keysTable()}</section>
+ <section class="card"><div class="chead"><h2 class="h3">${ic('shield')}Data and privacy</h2></div>
+  ${setrow('Export data','Copies settings and progress to the clipboard (JSON)',`<button class="btn sm" data-act="export">${ic('copy')}Copy</button>`)}
+  ${setrow('Notifications','Choose reminder types',`<a class="btn sm" href="#powiadomienia">Open ${ic('chev')}</a>`)}
+  ${setrow('Clear local data','Restores the app to its initial state',`<button class="btn sm danger" data-act="wipe">${ic('trash')}Clear</button>`)}</section>
+ <section class="card"><div class="chead"><h2 class="h3">${ic('info')}About</h2></div><dl class="kv"><dt>Version</dt><dd>1.0 (prototype)</dd><dt>Platform</dt><dd>Web browser / PWA</dd><dt>Minimum resolution</dt><dd>360 × 640 px</dd></dl><p class="faint" style="margin:14px 0 0">Traveler's Codex is an unofficial fan-made app. It is not affiliated with HoYoverse. Character and item names belong to their respective owners.</p></section></div>${SAMPLE}`;
+
+/* ===== Core: state, routing, actions ===== */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=n=>Math.round(n).toLocaleString('en-GB');
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ł/g,'l');
+
+/* ---------- persistent state ---------- */
+const KEY='tc-proto-v2',N0=Date.now();
+const DEF=()=>({onboarded:false,theme:'dark',fs:'m',motion:'on',uid:'',server:'Europe',layout:'full',pin:true,auto:false,
+  widgets:['resin','daily','exp','farm','banners','events','pity','realm'],hidden:[],
+  dailies:[true,true,true,false],claimed:false,resin:{v:132,at:N0-123000},cond:3,
+  exp:[['bennett',-.5],['xiangling',-1],['fischl',-2],['noelle',4.2],['sucrose',11.5]].map(([c,h])=>({c,end:N0+h*3600000})),
+  read:{},nset:{resin:true,exp:true,event:true,banner:true,abyss:false,sync:true},resinTh:180,
+  col:{},lock:{},trash:{},equip:{},saved:{},buildChar:'hu-tao',weap:{},team:['hu-tao','xingqiu','yelan','zhongli'],teams:[],
+  stars:{},ateam:{},ach:{},goals:GOALS.map(g=>g.id),xgoals:[],remind:{}});
+let S=DEF();try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j)S=Object.assign(DEF(),j)}catch(e){}
+let svT;const save=()=>{clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},150)};
+
+/* ---------- UI state (transient) ---------- */
+const UI={cf:{q:'',el:[],w:'',r:'',own:false,sort:'name'},ctab:'prz',tg:{},af:{set:'',slot:'',main:'',sort:'cv',lock:false},asel:null,edit:false,
+  map:{cats:{chest:1,oc:1,spec:1,wp:1,boss:1},hide:false,reg:'all',sel:null,vb:[0,0,1000,640],drag:false},
+  tel:'',afl:'12',acat:'cuda',afil:'all',aq:'',nfil:'all',wfil:'all',wt:1,cal:{banner:1,event:1,reset:1},
+  ob:{step:1,uid:'',st:'idle',layout:'full',w:['resin','daily','exp','farm','banners','events','pity','realm'],notif:true},dd:false,last:'',pq:'',pi:0,pit:[]};
+
+/* ---------- resin ---------- */
+const RMAX=200,RMS=480000;
+const resinNow=()=>Math.min(RMAX,S.resin.v+Math.floor((Date.now()-S.resin.at)/RMS));
+const resinNext=()=>RMS-((Date.now()-S.resin.at)%RMS);
+const resinFull=()=>{const c=resinNow();return c>=RMAX?0:(RMAX-c-1)*RMS+resinNext()};
+const setResin=v=>{const part=resinNow()<RMAX?(Date.now()-S.resin.at)%RMS:0;S.resin={v:Math.max(0,Math.min(RMAX,v)),at:Date.now()-part};save()};
+
+/* ---------- navigation ---------- */
+const NAV=[
+ ['General',[['panel','Dashboard','home'],['kalendarz','Calendar','calendar'],['powiadomienia','Notifications','bell']]],
+ ['Characters & gear',[['postacie','Characters','users'],['kreator','Build editor','sword'],['artefakty','Artifacts','flower'],['planer','Ascension planner','list']]],
+ ['Combat',[['druzyna','Team builder','swords'],['otchlan','Spiral Abyss','tower']]],
+ ['Exploration & progress',[['mapa','Interactive map','map'],['wisze','Wish tracker','star'],['osiagniecia','Achievements','trophy']]]];
+const NAVL=NAV.flatMap(g=>g[1]);
+const FLAT=[...NAVL,['ustawienia','Settings','gear'],['mini','Mini mode','pip']];
+const TITLE=Object.fromEntries(FLAT.map(x=>[x[0],x[1]]));TITLE.start='Welcome';TITLE.postac='Character';
+const PARENT={postac:'postacie'};
+function route(){let h=(location.hash||'').slice(1);try{h=decodeURIComponent(h)}catch(e){}
+  if(!h)h=S.onboarded?'panel':'start';
+  if(h.startsWith('postac-')){const id=h.slice(7);if(CH[id])return{v:'postac',p:id}}
+  return VIEWS[h]&&h!=='postac'?{v:h}:{v:'panel'}}
+const go=h=>{if(location.hash==='#'+h)render();else location.hash=h};
+
+const app=$('#app');let shell='';
+function side(r){const cur=PARENT[r.v]||r.v,un=unread().length;
+  return `<a class="brand" href="#panel" aria-label="Traveler's Codex – dashboard">${LOGO}<div><b>Traveler's Codex</b><small>travel companion</small></div></a>`+
+  NAV.map(([g,l])=>`<div class="ngroup">${g}</div>`+l.map(([id,t,i])=>`<a class="nav" href="#${id}" title="${t}" ${cur===id?'aria-current="page"':''}>${ic(i)}<span>${t}</span>${id==='powiadomienia'&&un?`<span class="cnt">${un}</span>`:''}</a>`).join('')).join('')+
+  `<div class="foot"><a class="nav" href="#ustawienia" title="Settings" ${cur==='ustawienia'?'aria-current="page"':''}>${ic('gear')}<span>Settings</span></a><button class="nav" data-act="mini" title="Mini mode (M)">${ic('pip')}<span>Mini mode</span></button>
+  <div class="uidcard"><span class="ava r5" style="--s:34px;--c:var(--gold)"><span>P</span></span><div class="t"><b>Traveler</b><small>UID ${esc(S.uid||'712345678')}</small></div></div></div>`}
+function top(r){const un=unread().length;let cr=`<a href="#panel" aria-label="Dashboard">${ic('home')}</a>`;
+  if(r.v==='postac')cr+=`${ic('chev')}<a href="#postacie">Characters</a>${ic('chev')}<b>${CH[r.p].name}</b>`;else if(r.v!=='panel')cr+=`${ic('chev')}<b>${TITLE[r.v]}</b>`;else cr+=`${ic('chev')}<b>Dashboard</b>`;
+  return `<nav class="crumbs" aria-label="Breadcrumb">${cr}</nav><button class="search" data-act="palette" aria-label="Search (Ctrl+K)">${ic('search')}<span>Search characters, views…</span><kbd>Ctrl K</kbd></button>
+  <a class="resinpill" href="#panel" title="Resin – click to open the dashboard">${ic('moon')}<span data-tk="resin">${resinNow()}</span><small>/ 200</small></a>
+  <button class="ibtn" data-act="notifdd" aria-label="Notifications: ${un} unread" aria-expanded="${UI.dd}">${ic('bell')}${un?`<span class="dot">${un}</span>`:''}</button>
+  <button class="ibtn hide-n" data-act="keys" aria-label="Keyboard shortcuts (?)" title="Keyboard shortcuts (?)">${ic('keyboard')}</button>
+  <button class="ibtn hide-n" data-act="mini" aria-label="Mini mode (M)" title="Mini mode (M)">${ic('pip')}</button>`}
+function bnav(r){const cur=PARENT[r.v]||r.v,main=['panel','postacie','mapa','wisze'];
+  return [['panel','Home','home'],['postacie','Characters','users'],['mapa','Map','map'],['wisze','Wishes','star']].map(([id,t,i])=>`<button data-go="${id}" ${cur===id?'aria-current="page"':''}>${ic(i)}<span>${t}</span></button>`).join('')+
+  `<button data-act="more" ${!main.includes(cur)?'aria-current="page"':''}>${ic('grid')}<span>More</span></button>`}
+
+function render(){const r=route(),mode=r.v==='start'?'ob':'main';
+  app.dataset.theme=S.theme==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):S.theme;app.dataset.fs=S.fs;app.dataset.motion=S.motion;
+  const ae=document.activeElement,fid=ae&&app.contains(ae)&&ae.id?ae.id:null;let fs=null;try{fs=fid?ae.selectionStart:null}catch(e){}
+  if(mode!==shell){shell=mode;app.innerHTML=(mode==='ob'?'<main class="ob" id="content"></main>':'<aside class="side" id="side" aria-label="Main menu"></aside><div class="main"><header class="top" id="top"></header><main class="content" id="content"></main><nav class="bnav" id="bnav" aria-label="Bottom navigation"></nav></div>')+'<div id="dd"></div><div id="ovl"></div><div class="toasts" id="toasts" role="status" aria-live="polite"></div>'}
+  const c=$('#content'),key=r.v+(r.p||''),st=key===UI.last?c.scrollTop:0;
+  if(mode==='main'){$('#side').innerHTML=side(r);$('#top').innerHTML=top(r);$('#bnav').innerHTML=bnav(r)}
+  c.innerHTML=mode==='ob'?VIEWS.start():`<div class="wrap">${VIEWS[r.v](r.p)}</div>`;c.scrollTop=st;
+  if(key!==UI.last){UI.dd=false;ddRender()}UI.last=key;
+  if(fid){const el=document.getElementById(fid);if(el&&!el.disabled){el.focus({preventScroll:true});try{if(fs!=null)el.setSelectionRange(fs,fs)}catch(e){}}}
+  tick();if(r.v==='mapa')initMap()}
+
+/* ---------- ticker ---------- */
+function tick(){const n=Date.now();
+  $$('[data-tk]',app).forEach(el=>{const k=el.dataset.tk;
+    if(k==='resin')el.textContent=resinNow();
+    else if(k==='rfull'){const f=resinFull();el.textContent=f?dur(f,1):'Full!'}
+    else if(k==='rat'){const f=resinFull();el.textContent=f?new Date(n+f).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'now'}
+    else if(k==='rnext')el.textContent=resinNow()>=RMAX?'—':dur(resinNext(),1).replace(/^0:/,'')
+    else if(k==='rring')el.setAttribute('stroke-dashoffset',(RC*(1-resinNow()/RMAX)).toFixed(2))});
+  $$('[data-cd]',app).forEach(el=>el.textContent=dur(+el.dataset.cd-n))}
+setInterval(tick,1000);
+
+/* ---------- overlays ---------- */
+function modal(title,body,foot='',o={}){$('#ovl').innerHTML=`<div class="ovl ${o.sheet?'sheet':''}" data-act="ovlbg"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}" ${o.w?`style="width:min(${o.w}px,100%)"`:''}><div class="mh"><h2 class="h2">${title}</h2><span class="sp"></span><button class="ibtn" data-act="close" aria-label="Close">${ic('x')}</button></div><div class="mb">${body}</div>${foot?`<div class="mf">${foot}</div>`:''}</div></div>`;
+  setTimeout(()=>{const f=$('#ovl [autofocus]')||$('#ovl .mb button, #ovl .mb input, #ovl .mb select')||$('#ovl .mh button');f&&f.focus()},20)}
+const closeOvl=()=>{$('#ovl').innerHTML=''};
+function toast(m,i='check'){const t=document.createElement('div');t.className='toast';t.innerHTML=ic(i)+'<span></span>';t.lastChild.textContent=m;$('#toasts').append(t);setTimeout(()=>t.remove(),2800)}
+function ddRender(){const el=$('#dd');if(!el)return;if(!UI.dd){el.innerHTML='';return}
+  el.innerHTML=`<div class="dd" role="dialog" aria-label="Notifications"><div class="ddh"><b>Notifications</b><span class="sp"></span><button class="btn ghost sm" data-act="readall" ${unread().length?'':'disabled'}>Mark as read</button></div><div style="max-height:min(420px,60cqh);overflow:auto">${NOTIFS.slice(0,4).map(notifRow).join('')}</div><div style="padding:10px;border-top:1px solid var(--line)"><a class="btn" style="width:100%" href="#powiadomienia">View all</a></div></div>`}
+
+/* ---------- search palette ---------- */
+function palette(){UI.pq='';UI.pi=0;UI.dd=false;ddRender();
+  $('#ovl').innerHTML=`<div class="ovl top" data-act="ovlbg"><div class="pal" role="dialog" aria-modal="true" aria-label="Quick search"><div class="pin">${ic('search')}<input id="palq" data-inp="palq" placeholder="Search views, characters, materials…" autocomplete="off" aria-label="Search" aria-controls="palres"><kbd>Esc</kbd></div><div class="res" id="palres" role="listbox"></div><div class="ft"><span><kbd>↑</kbd> <kbd>↓</kbd> select</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div></div></div>`;
+  palRender();$('#palq').focus()}
+function palItems(){const q=norm(UI.pq);
+  const all=[...FLAT.map(([id,l,i])=>({g:'Views',l,i,go:id})),...CHARS.map(c=>({g:'Characters',l:c.name,c,go:'postac-'+c.id,s:EL[c.el].n+' · '+WT[c.w]})),
+   ...Object.entries(BOOKS).map(([k,[n,d]])=>({g:'Materials',l:'Teachings of '+n,i:'book',go:'planer',s:d.map(x=>DAYS[x].slice(0,3)).join(', ')+', Sun'})),
+   {g:'Actions',l:'Toggle light / dark theme',i:'sun',act:'theme'},{g:'Actions',l:'Switch to mini mode',i:'pip',act:'mini'},{g:'Actions',l:'Show keyboard shortcuts',i:'keyboard',act:'keys'}];
+  return (q?all.filter(x=>norm(x.l+' '+(x.s||'')).includes(q)):all.filter(x=>x.g==='Views'||x.g==='Actions')).slice(0,40)}
+function palRender(){const it=palItems();UI.pit=it;UI.pi=Math.max(0,Math.min(UI.pi,it.length-1));let g='';
+  $('#palres').innerHTML=it.length?it.map((x,i)=>{const h=x.g!==g?`<div class="gl">${x.g}</div>`:'';g=x.g;return h+`<button class="it" role="option" data-act="palgo" data-i="${i}" aria-selected="${i===UI.pi}">${x.c?avatar(x.c,28):ic(x.i)}<span>${esc(x.l)}</span>${x.s?`<span class="faint" style="margin-left:auto">${x.s}</span>`:''}</button>`}).join(''):`<div class="empty">${ic('search')}<div>No results for “${esc(UI.pq)}”</div></div>`;
+  const s=$('#palres [aria-selected=true]');s&&s.scrollIntoView({block:'nearest'})}
+function palGo(i){const x=UI.pit[i];if(!x)return;closeOvl();if(x.go)go(x.go);else ACT[x.act]()}
+
+/* ---------- actions ---------- */
+Object.assign(ACT,{
+ close:closeOvl,ovlbg:(a,e)=>{if(e.target===a)closeOvl()},
+ palette,palgo:a=>palGo(+a.dataset.i),
+ keys:()=>modal('Keyboard shortcuts',keysTable()+`<p class="faint" style="margin:14px 0 0">Shortcuts work when the cursor is not in a text field.</p>`,'',{w:520}),
+ theme:()=>{S.theme=app.dataset.theme==='dark'?'light':'dark';save();render();toast(S.theme==='dark'?'Dark theme':'Light theme',S.theme==='dark'?'moon':'sun')},
+ mini:()=>{if(route().v==='mini'){setPreset(DEMO.prev==='mini'?'auto':DEMO.prev);go('panel')}else{DEMO.prev=DEMO.p;setPreset('mini');go('mini')}},
+ notifdd:()=>{UI.dd=!UI.dd;ddRender();$('#top [data-act=notifdd]')?.setAttribute('aria-expanded',UI.dd)},
+ readall:()=>{NOTIFS.forEach(n=>S.read[n.id]=true);save();render();ddRender();toast('Marked all as read')},
+ nopen:a=>{const n=NOTIFS.find(x=>x.id===a.dataset.id);S.read[n.id]=true;save();UI.dd=false;ddRender();go(NGO[n.t][0])},
+ more:()=>modal('All views',`<div class="list">${[...NAVL,['ustawienia','Settings','gear']].map(([id,t,i])=>`<a class="li" href="#${id}" data-act="close" style="text-decoration:none">${ic(i).replace('<svg','<svg style="width:20px;height:20px;color:var(--gold)"')}<span style="flex:1">${t}</span>${ic('chev').replace('<svg','<svg style="width:16px;height:16px;color:var(--ink3)"')}</a>`).join('')}</div>`,'',{sheet:1}),
+ sw:a=>{const g=a.dataset.g,k=a.dataset.k;if(g==='ob'){UI.ob[k]=!UI.ob[k]}else if(g){S[g][k]=!S[g][k]}else if(k==='motion'){S.motion=S.motion==='off'?'on':'off'}else S[k]=!S[k];save();render()},
+ set:a=>{S[a.dataset.k]=a.dataset.v;save();if(a.dataset.k==='layout')setPreset({full:'full',half:'half',mini:'mini'}[a.dataset.v]);render();toast('Setting saved')},
+ /* onboarding */
+ ob:a=>{UI.ob.step=+a.dataset.s;render()},
+ obconnect:()=>{UI.ob.st='load';render();setTimeout(()=>{UI.ob.st='found';render()},1100)},
+ oblay:a=>{UI.ob.layout=a.dataset.v;render()},
+ obw:a=>{const k=a.dataset.k,w=UI.ob.w;UI.ob.w=w.includes(k)?w.filter(x=>x!==k):[...w,k];render()},
+ obdone:a=>{const o=UI.ob,skip=a.dataset.skip;S.onboarded=true;S.uid=(!skip&&o.uid.length===9)?o.uid:'712345678';S.server=SRV[S.uid[0]]||'Europe';
+   if(!skip){S.layout=o.layout;S.hidden=S.widgets.filter(w=>!o.w.includes(w));Object.keys(S.nset).forEach(k=>S.nset[k]=o.notif&&k!=='abyss')}
+   save();if(!skip&&o.layout!=='full'){setPreset(o.layout)}go(!skip&&o.layout==='mini'?'mini':'panel');setTimeout(()=>toast('Profile connected – 24 characters imported'),60)},
+ /* panel */
+ edit:()=>{UI.edit=!UI.edit;render()},
+ wmove:a=>{const l=S.widgets,i=l.indexOf(a.dataset.id),j=i+ +a.dataset.d;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];save();render()},
+ whide:a=>{const id=a.dataset.id;S.hidden=S.hidden.includes(id)?S.hidden.filter(x=>x!==id):[...S.hidden,id];save();render()},
+ ruse:a=>{const n=+a.dataset.n,c=resinNow();if(c<n){toast('Not enough resin','alert');return}setResin(c-n);render();toast(`Used ${n} resin`)},
+ redit:()=>modal('Adjust resin',`<div class="field"><label for="rval">Current resin (0–200)</label><input class="inp" id="rval" type="number" min="0" max="200" value="${resinNow()}" autofocus></div><p class="faint">Enter the value shown in the game – the counter will adjust the time until full.</p>`,`<button class="btn ghost" data-act="close">Cancel</button><button class="btn pri" data-act="rsave">Save</button>`,{w:420}),
+ rsave:()=>{const v=+$('#rval').value;if(isNaN(v)||v<0||v>200){$('#rval').classList.add('err');return}setResin(Math.round(v));closeOvl();render();toast('Resin updated')},
+ daily:a=>{const i=+a.dataset.i;S.dailies[i]=!S.dailies[i];if(!S.dailies.every(Boolean))S.claimed=false;save();render()},
+ claim:()=>{S.claimed=true;save();render();toast('Daily reward claimed: 60 Primogems','primo')},
+ expclaim:()=>{const n=Date.now();S.exp.forEach(e=>{if(e.end<=n)e.end=n+20*3600000});save();render();toast('Characters sent on expeditions')},
+ calx:a=>{const x=CALX[a.dataset.id],live=x.sd<=new Date();modal(x.n,`<div class="row wrapr" style="margin-bottom:12px"><span class="tag el" style="--c:var(--${x.c})">${x.t==='banner'?'Banner':'Event'}</span>${live?'<span class="tag ok">Live</span>':'<span class="tag">Upcoming</span>'}${x.p?`<span class="tag gold">Progress: ${x.p}</span>`:''}</div><p class="muted" style="margin-top:0">${x.d}</p><dl class="kv"><dt>Start</dt><dd>${fdl(x.sd)}</dd><dt>End</dt><dd>${fdl(x.ed)}</dd><dt>${live?'Time left':'Starts in'}</dt><dd>${dur((live?x.ed:x.sd)-Date.now())}</dd></dl>`,
+   `<button class="btn ghost" data-act="close">Close</button><button class="btn pri" data-act="remind" data-id="${x.id}" data-close="1">${ic('bell')}${S.remind[x.id]?'Turn off reminder':'Remind me'}</button>`,{w:520})},
+ remind:a=>{const id=a.dataset.id;S.remind[id]=!S.remind[id];save();if(a.dataset.close)closeOvl();render();toast(S.remind[id]?'Reminder set for the day before it ends':'Reminder turned off','bell')},
+ calf:a=>{UI.cal[a.dataset.k]=!UI.cal[a.dataset.k];render()},
+ /* characters */
+ cfel:a=>{const e=a.dataset.e,l=UI.cf.el;UI.cf.el=l.includes(e)?l.filter(x=>x!==e):[...l,e];render()},
+ cfown:()=>{UI.cf.own=!UI.cf.own;render()},
+ cfclear:()=>{UI.cf={q:'',el:[],w:'',r:'',own:false,sort:UI.cf.sort};render()},
+ sync:a=>{a.disabled=true;a.innerHTML='<span class="spin"></span>Syncing…';setTimeout(()=>{render();toast('Data is up to date – no changes since the last sync','refresh')},900)},
+ ctab:a=>{UI.ctab=a.dataset.t;render()},
+ tstep:a=>{const id=a.dataset.id,o=OWN[id],i=+a.dataset.i;const t=UI.tg[id]||[...(o?o[2]:[1,1,1])];t[i]=Math.max(o?o[2][i]:1,Math.min(10,t[i]+ +a.dataset.d));UI.tg[id]=t;render()},
+ tgoal:a=>{const id=a.dataset.id,o=OWN[id],t=UI.tg[id];let mora=0,bk=0;t.forEach((v,i)=>{for(let l=o[2][i];l<v;l++){mora+=TCOST[l-1][0];bk+=TCOST[l-1][1]}});
+   addGoal({char:id,what:`Talents ${o[2].join('/')} → ${t.join('/')}`,mats:[['mora','Mora',mora],['book','Philosophies of '+BOOKS[CH[id].book][0],bk],['enemy','Enemy drops',bk*2],['wboss','Weekly boss material',Math.ceil(bk/6)]]});delete UI.tg[id]},
+ tobuild:a=>{S.buildChar=a.dataset.id;save();go('kreator')},
+ toteam:a=>{const id=a.dataset.id;if(!S.team.includes(id)){if(S.team.length>=4)S.team[3]=id;else S.team.push(id)}save();go('druzyna');setTimeout(()=>toast(`${CH[id].name} added to team`),50)},
+ /* build editor */
+ slot:a=>{const s=a.dataset.s,id=S.buildChar,eq=equipOf(id),l=ARTS.filter(x=>x.slot===s).sort((x,y)=>cvOf(y)-cvOf(x));
+   modal(`Choose: ${SLOTS.find(x=>x[0]===s)[1]}`,`<div class="list">${l.map(x=>`<div class="li"><span class="aico" style="width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(160deg,#6d5a2c,#2e2614);color:#f2d48e;flex:none">${ic(s).replace('<svg','<svg style="width:20px;height:20px"')}</span><div style="flex:1"><b style="font-size:14px">${stName(x.main,x.del)} ${fmtSt(x.main,MAINV[x.main])}</b><div class="faint">${SETS[x.set][0]} · ${x.subs.map(([k,v])=>stName(k)+' +'+fmtSt(k,v)).join(', ')}</div></div>${cvTag(cvOf(x))}${eq[s]===x.id?'<span class="tag ok">Equipped</span>':`<button class="btn sm" data-act="equip" data-s="${s}" data-id="${x.id}">Equip</button>`}</div>`).join('')}</div>`,'',{w:720})},
+ equip:a=>{equipOf(S.buildChar)[a.dataset.s]=a.dataset.id;save();closeOvl();render();toast('Artifact equipped – stats recalculated')},
+ bsave:()=>{const id=S.buildChar;S.saved[id]={eq:{...equipOf(id)},w:S.weap[id]??0};save();render();toast('Build saved – later changes will be compared with it','save')},
+ brestore:()=>{const id=S.buildChar,sv=S.saved[id];S.equip[id]={...sv.eq};S.weap[id]=sv.w;save();render();toast('Saved build restored','undo')},
+ bauto:()=>{S.equip[S.buildChar]=bestFor(S.buildChar);save();render();toast('Best-rated artifacts selected','wand')},
+ /* artifacts */
+ asel:a=>{UI.asel=a.dataset.id;render()},
+ afslot:a=>{UI.af.slot=a.dataset.v;render()},aflock:()=>{UI.af.lock=!UI.af.lock;render()},
+ alock:a=>{const x=artById[a.dataset.id];S.lock[x.id]=!isLock(x);if(S.lock[x.id])delete S.trash[x.id];save();render();toast(S.lock[x.id]?'Artifact locked':'Artifact unlocked',S.lock[x.id]?'lock':'unlock')},
+ atrash:a=>{const id=a.dataset.id;S.trash[id]=!S.trash[id];save();render();toast(S.trash[id]?'Marked to discard':'Mark removed')},
+ /* planner */
+ addgoal:a=>{const own=CHARS.filter(c=>OWN[c.id]),pre=a.dataset.id||own[0].id;
+   modal('New progression goal',`<div class="col" style="gap:14px"><div class="field"><label for="gchar">Character</label><select class="sel" id="gchar">${own.map(c=>`<option value="${c.id}" ${c.id===pre?'selected':''}>${c.name}</option>`).join('')}</select></div>
+   <div class="field"><label for="gtype">What do you want to upgrade?</label><select class="sel" id="gtype"><option value="lvl">Character level</option><option value="tal">Talents</option><option value="wpn">Weapon level</option></select></div>
+   <div class="grid g2"><div class="field"><label for="gfrom">From level</label><input class="inp" id="gfrom" type="number" min="1" max="90" value="70"></div><div class="field"><label for="gto">To level</label><input class="inp" id="gto" type="number" min="1" max="90" value="90"></div></div><span class="hint" id="gerr" aria-live="polite"></span></div>`,
+   `<button class="btn ghost" data-act="close">Cancel</button><button class="btn pri" data-act="gsave">${ic('plus')}Add goal</button>`,{w:480})},
+ gsave:()=>{const id=$('#gchar').value,t=$('#gtype').value,f=+$('#gfrom').value,to=+$('#gto').value,mx=t==='tal'?10:90;
+   if(!(f>=1&&to<=mx&&to>f)){const e=$('#gerr');e.className='hint err';e.textContent=`The target level must be higher than the current one (max ${mx}).`;return}
+   const c=CH[id],k=(to-f)/(t==='tal'?3:20),b=BOOKS[c.book][0];
+   const mats=t==='lvl'?[['mora','Mora',Math.round(420000*k)],['gem',`${EL[c.el].n} gemstone (large)`,Math.ceil(6*k)],['spec',`${c.region} specialty`,Math.ceil(60*k)],['enemy','Enemy drops',Math.ceil(36*k)],['boss','World boss material',Math.ceil(20*k)]]
+    :t==='tal'?[['mora','Mora',Math.round(1400000*k)],['book','Philosophies of '+b,Math.ceil(34*k)],['enemy','Enemy drops',Math.ceil(24*k)],['wboss','Weekly boss material',Math.ceil(4*k)]]
+    :[['mora','Mora',Math.round(500000*k)],['book','Weapon ascension material',Math.ceil(20*k)],['enemy','Enemy drops',Math.ceil(30*k)]];
+   closeOvl();addGoal({char:id,what:`${{lvl:'Level',tal:'Talents',wpn:'Weapon'}[t]} ${f} → ${to}`,mats})},
+ rmgoal:a=>{S.goals=S.goals.filter(x=>x!==a.dataset.id);save();render();toast('Goal removed','trash')},
+ /* map */
+ mreg:a=>{const r=a.dataset.r,M=UI.map;M.reg=r;M.sel=null;if(r==='all')M.vb=[0,0,1000,640];else{const g=MAPR.find(x=>x.id===r),w=Math.max(g.rx*2.9,g.ry*2.9/.64);M.vb=[g.cx-w/2,g.cy-w*.32,w,w*.64]}render()},
+ mcat:a=>{UI.map.cats[a.dataset.k]=!UI.map.cats[a.dataset.k];render()},
+ mhide:()=>{UI.map.hide=!UI.map.hide;render()},
+ mzoom:a=>zoomMap(+a.dataset.z),
+ mk:a=>{if(UI.map.drag)return;UI.map.sel=UI.map.sel===a.dataset.id?null:a.dataset.id;render()},
+ msel:()=>{UI.map.sel=null;render()},
+ mtoggle:()=>{const m=MKS.find(x=>x.id===UI.map.sel);S.col[m.id]=!isDone(m);save();render();toast(S.col[m.id]?'Marked as collected':'Mark removed')},
+ /* wishes */
+ wfil:a=>{UI.wfil=a.dataset.v;render()},
+ wimport:()=>modal('Import wish history',`<ol style="margin:0 0 16px;padding-left:20px;line-height:1.8"><li>In the game, open the Wish menu and select <b>History</b>.</li><li>Copy the history page address (it contains the <code>authkey</code> parameter).</li><li>Paste the address below and click “Import”.</li></ol><div class="field"><label for="wurl">Wish history URL</label><input class="inp" id="wurl" placeholder="https://…" autocomplete="off"><span class="hint" id="werr" aria-live="polite">The link is valid for 24 hours and gives no access to your account.</span></div>`,
+   `<button class="btn ghost" data-act="close">Cancel</button><button class="btn pri" data-act="wdo">${ic('upload')}Import</button>`,{w:540}),
+ wdo:()=>{const v=$('#wurl').value.trim(),e=$('#werr');if(!/^https?:\/\/\S+authkey=/.test(v)){$('#wurl').classList.add('err');e.className='hint err';e.textContent='This does not look like a wish history link – the authkey parameter is missing.';return}closeOvl();toast('History imported – 0 new wishes since the last import','upload')},
+ /* team */
+ tel:a=>{UI.tel=a.dataset.e;render()},
+ tadd:a=>{const id=a.dataset.id,t=S.team;if(t.includes(id)){S.team=t.filter(x=>x!==id)}else if(t.length>=4){toast('The team is full – remove a character to add a new one','alert');return}else t.push(id);save();render()},
+ trm:a=>{S.team.splice(+a.dataset.i,1);save();render()},
+ tclear:()=>{S.team=[];save();render()},
+ tsave:()=>{S.teams.push({n:'My team '+(S.teams.length+1),m:[...S.team]});save();render();toast('Team saved','save')},
+ tload:a=>{const p=[...TEAM_PRESETS,...S.teams][+a.dataset.i];S.team=[...p.m];save();render();toast(`Loaded: ${p.n}`)},
+ /* abyss */
+ afl:a=>{UI.afl=a.dataset.v;render()},
+ astar:a=>{S.stars[a.dataset.k]=+a.dataset.n;save();render()},
+ ateam:a=>{const k=a.dataset.k;modal('Choose a team',`<div class="list">${TEAM_PRESETS.map((p,i)=>`<div class="li"><div class="avastack">${p.m.map(id=>avatar(CH[id],34)).join('')}</div><span style="flex:1;font-size:14px">${p.n}</span><button class="btn sm ${ateamOf(...k.split('-').map(Number))===i?'pri':''}" data-act="ateamset" data-k="${k}" data-i="${i}">Choose</button></div>`).join('')}</div>`,'',{w:560})},
+ ateamset:a=>{S.ateam[a.dataset.k]=+a.dataset.i;save();closeOvl();render();toast('Team assigned')},
+ /* achievements */
+ acat:a=>{UI.acat=a.dataset.c;render()},afil:a=>{UI.afil=a.dataset.v;render()},
+ ach:a=>{const c=a.dataset.c,i=+a.dataset.i,it=ACH_CATS.find(x=>x[0]===c)[3][i];S.ach[c+'-'+i]=!achDone(c,i,it);save();render();if(S.ach[c+'-'+i])toast(`Earned: ${it[0]} (+${it[2]} Primogems)`,'trophy')},
+ /* notifications */
+ nfil:a=>{UI.nfil=a.dataset.v;render()},
+ /* settings */
+ export:async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S,null,1));toast('Data copied to clipboard','copy')}catch(e){toast('The browser blocked the clipboard','alert')}},
+ logout:()=>modal('Sign out?','<p class="muted" style="margin:0">The player profile connection will be removed from this device. Your settings and progress stay saved.</p>',`<button class="btn ghost" data-act="close">Cancel</button><button class="btn pri" data-act="dologout">${ic('logout')}Sign out</button>`,{w:440}),
+ dologout:()=>{S.onboarded=false;save();closeOvl();UI.ob={...UI.ob,step:1,uid:'',st:'idle'};go('start')},
+ wipe:()=>modal('Clear local data?','<p class="muted" style="margin:0">This deletes settings, goals, map marks and saved builds. It cannot be undone.</p>',`<button class="btn ghost" data-act="close">Cancel</button><button class="btn pri" style="background:var(--bad);border-color:var(--bad);color:#fff" data-act="dowipe">${ic('trash')}Clear data</button>`,{w:460}),
+ dowipe:()=>{try{localStorage.removeItem(KEY)}catch(e){}S=DEF();closeOvl();UI.ob={...UI.ob,step:1,uid:'',st:'idle'};go('start')}
+});
+function addGoal(g){g.id='x'+Date.now();S.xgoals.push(g);S.goals.push(g.id);save();if(route().v==='planer')render();toast(`Goal added: ${CH[g.char].name} – ${g.what}`,'list')}
+
+Object.assign(INP,{
+ cfq:el=>{UI.cf.q=el.value;render()},
+ palq:el=>{UI.pq=el.value;UI.pi=0;palRender()},
+ obuid:el=>{const v=el.value.replace(/\s/g,'');UI.ob.uid=v;render()},
+ aq:el=>{UI.aq=el.value;render()},
+ rth:el=>{S.resinTh=+el.value;$('#rthv').textContent=el.value;save()},
+ wt:el=>{UI.wt=+el.value;render()}});
+Object.assign(CHG,{
+ cfw:el=>{UI.cf.w=el.value;render()},cfr:el=>{UI.cf.r=el.value;render()},cfs:el=>{UI.cf.sort=el.value;render()},
+ bchar:el=>{S.buildChar=el.value;save();render()},bweap:el=>{S.weap[S.buildChar]=+el.value;save();render()},
+ afset:el=>{UI.af.set=el.value;render()},afmain:el=>{UI.af.main=el.value;render()},afsort:el=>{UI.af.sort=el.value;render()}});
+
+/* ---------- map: pan and zoom ---------- */
+function zoomMap(z,cx,cy){const v=UI.map.vb,w=Math.max(220,Math.min(1600,v[2]*z)),h=w*.64;cx=cx??v[0]+v[2]/2;cy=cy??v[1]+v[3]/2;
+  const fx=(cx-v[0])/v[2],fy=(cy-v[1])/v[3];UI.map.vb=[cx-fx*w,cy-fy*h,w,h];render()}
+function initMap(){const svg=$('#map');if(!svg)return;let st=null;
+  const mv=e=>{if(!st)return;const r=svg.getBoundingClientRect(),v=st.vb,s=Math.max(v[2]/r.width,v[3]/r.height),dx=(e.clientX-st.x)*s,dy=(e.clientY-st.y)*s;
+    if(Math.abs(e.clientX-st.x)+Math.abs(e.clientY-st.y)>4){st.m=true;svg.classList.add('drag')}if(!st.m)return;UI.map.vb=[v[0]-dx,v[1]-dy,v[2],v[3]];svg.setAttribute('viewBox',UI.map.vb.map(x=>x.toFixed(1)).join(' '))};
+  const up=()=>{window.removeEventListener('pointermove',mv);svg.classList.remove('drag');if(st&&st.m){UI.map.drag=true;setTimeout(()=>UI.map.drag=false,0)}st=null};
+  svg.addEventListener('pointerdown',e=>{if(e.button)return;st={x:e.clientX,y:e.clientY,vb:[...UI.map.vb],m:false};window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up,{once:true})});
+  svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect(),v=UI.map.vb,s=Math.max(v[2]/r.width,v[3]/r.height),ox=(r.width-v[2]/s)/2,oy=(r.height-v[3]/s)/2;
+    zoomMap(e.deltaY>0?1.2:1/1.2,v[0]+(e.clientX-r.left-ox)*s,v[1]+(e.clientY-r.top-oy)*s)},{passive:false})}
+
+/* ---------- global events ---------- */
+app.addEventListener('click',e=>{const a=e.target.closest('[data-act]');
+  if(UI.dd&&!e.target.closest('.dd')&&!(a&&a.dataset.act==='notifdd')){UI.dd=false;ddRender()}
+  if(a&&app.contains(a)){const f=ACT[a.dataset.act];if(f){if(a.tagName!=='A')e.preventDefault();f(a,e)}return}
+  const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
+app.addEventListener('input',e=>{const f=INP[e.target.dataset.inp];f&&f(e.target)});
+app.addEventListener('change',e=>{const f=CHG[e.target.dataset.chg];f&&f(e.target)});
+document.addEventListener('keydown',e=>{const t=e.target,typing=/INPUT|TEXTAREA|SELECT/.test(t.tagName);
+  if(t.id==='palq'){if(e.key==='ArrowDown'){UI.pi=Math.min(UI.pi+1,UI.pit.length-1);palRender();e.preventDefault()}else if(e.key==='ArrowUp'){UI.pi=Math.max(UI.pi-1,0);palRender();e.preventDefault()}else if(e.key==='Enter'){palGo(UI.pi);e.preventDefault()}else if(e.key==='Escape')closeOvl();return}
+  if(t.id==='rval'&&e.key==='Enter'){ACT.rsave();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(route().v!=='start')palette();return}
+  if(e.key==='Escape'){if($('#ovl').innerHTML){closeOvl();return}if(UI.dd){UI.dd=false;ddRender();return}if(UI.map.sel){UI.map.sel=null;render()}return}
+  if(typing||e.ctrlKey||e.metaKey||route().v==='start')return;
+  if(e.altKey&&/^Digit[1-9]$/.test(e.code)){const x=NAVL[+e.code.slice(5)-1];if(x){e.preventDefault();go(x[0])}return}
+  if(e.altKey||$('#ovl').innerHTML)return;
+  if(e.key==='/'){e.preventDefault();palette()}else if(e.key==='?')ACT.keys();else if(e.key==='m'||e.key==='M')ACT.mini();else if(e.key==='t'||e.key==='T')ACT.theme()});
+window.addEventListener('hashchange',()=>{closeOvl();render()});
+matchMedia('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if(S.theme==='system')render()});
+
+/* ---------- demo toolbar: resolutions ---------- */
+const PRE={auto:null,full:[1920,1080],half:[960,1080],mini:[360,640],phone:[390,844]};
+const DEMO={p:'auto',prev:'auto'};const stage=$('#stage'),holder=$('#holder'),frame=$('#frame');
+function fit(){const fx=new URLSearchParams(location.search).get('fw');if(fx){const fh=+new URLSearchParams(location.search).get('fh');stage.classList.remove('auto');frame.style.cssText=`width:${fx}px;height:${fh}px;border-radius:0;box-shadow:none`;holder.style.cssText=`position:absolute;left:0;top:0;width:${fx}px;height:${fh}px`;return}
+  const p=PRE[DEMO.p];stage.classList.toggle('auto',!p);
+  if(!p){holder.removeAttribute('style');frame.removeAttribute('style');$('#dsize').textContent=`${frame.clientWidth} × ${frame.clientHeight} px`;return}
+  const[w,h]=p,sw=stage.clientWidth-32,sh=stage.clientHeight-32,s=Math.min(1,sw/w,sh/h);
+  frame.style.cssText=`width:${w}px;height:${h}px;transform:scale(${s})`;
+  holder.style.cssText=`width:${w*s}px;height:${h*s}px;left:${(stage.clientWidth-w*s)/2}px;top:${(stage.clientHeight-h*s)/2}px`;
+  $('#dsize').textContent=`${w} × ${h} px · scale ${Math.round(s*100)}%`}
+function setPreset(p){DEMO.p=p;$$('#dseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p));fit()}
+$('#dseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPreset(b.dataset.p)});
+$('#dviews').addEventListener('click',()=>{const V=[['start','W01','Onboarding (3 steps)'],['panel','W02','Dashboard with widgets'],['postacie','W03','Character list'],['postac-furina','W04','Character details'],['kreator','W05','Build editor'],['artefakty','W06','Artifact manager'],['planer','W07','Ascension planner'],['mapa','W08','Interactive map'],['wisze','W09','Wish tracker'],['kalendarz','W10','Event calendar'],['druzyna','W11','Team builder'],['otchlan','W12','Spiral Abyss'],['osiagniecia','W13','Achievements'],['powiadomienia','W14','Notifications'],['mini','W15','Mini mode'],['ustawienia','W16','Settings']];
+  modal('Prototype view map',`<p class="muted" style="margin-top:0">Click to jump straight to a view. Also available: search palette (Ctrl+K), notification list (bell) and dialogs.</p><div class="grid g2">${V.map(([h,n,t])=>`<a class="li" href="#${h}" data-act="close" style="text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:10px 12px"><span class="tag gold">${n}</span><span style="font-size:14px">${t}</span></a>`).join('')}</div>`,'',{w:680})});
+$('#dreset').addEventListener('click',()=>{S.onboarded=false;save();UI.ob={...UI.ob,step:1,uid:'',st:'idle'};setPreset('auto');go('start')});
+const ro=new ResizeObserver(fit);ro.observe(stage);
+
+/* ---------- documentation modes: ?shot (no demo bar), ?wire (wireframe), ?theme=, ?act= ---------- */
+const QP=new URLSearchParams(location.search);
+if(QP.has('shot'))document.body.classList.add('shot');
+if(QP.has('wire'))app.classList.add('wf');
+if(QP.get('theme'))S.theme=QP.get('theme');
+if(QP.has('onb')){S.onboarded=false;UI.ob.step=+QP.get('onb')||1;if(UI.ob.step>1)UI.ob.uid=QP.get('uid')||'712345678'}
+render();fit();
+if(QP.get('act'))setTimeout(()=>{QP.get('act').split(',').forEach((x,i)=>setTimeout(()=>{const a=document.querySelector(`[data-act="${x}"]`)||document.querySelector(x);a&&a.dispatchEvent(new MouseEvent('click',{bubbles:true}))},i*250))},300);
+
+})();
+</script>
+</body>
+</html>
