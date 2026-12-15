@@ -1,12 +1,8 @@
-# pełna (dłuższa) wersja dokumentacji – tylko lokalnie
-doc/wersja_pelna/
-# obrazy pośrednie generowane przez skrypty
-doc/src/docimg/
-# pliki tymczasowe Worda i systemu
+# W repozytorium jest tylko prototyp (index.html) – reszta zostaje lokalnie
+doc/
+prototyp/
+*.docx
 ~$*
 *.tmp
 Thumbs.db
 .claude/
-
-# dokument Word – edytowany poza repozytorium (Google Docs)
-*.docx
