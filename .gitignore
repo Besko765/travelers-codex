@@ -7,3 +7,6 @@ doc/src/docimg/
 *.tmp
 Thumbs.db
 .claude/
+
+# dokument Word – edytowany poza repozytorium (Google Docs)
+*.docx

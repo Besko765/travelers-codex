@@ -10,7 +10,6 @@ Nieoficjalna aplikacja towarzysząca (companion app) dla graczy **Genshin Impact
 |---|---|
 | `index.html` | Interaktywny prototyp (16 widoków, W01–W16) – kopia `prototyp/traveler-codex.html` |
 | `doc/TravelersCodex_specyfikacja.pdf` | Specyfikacja aplikacji (PDF) |
-| `doc/TravelersCodex_specyfikacja.docx` | Specyfikacja aplikacji (Word) |
 | `prototyp/src/` | Źródła prototypu (HTML, CSS, JavaScript) |
 | `prototyp/build.py` | Skleja źródła w jeden plik `traveler-codex.html` |
 | `doc/src/` | Skrypty generujące diagramy, plansze Style Guide i dokument |
